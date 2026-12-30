@@ -1,0 +1,60 @@
+# Construit une version de test Android (APK) et la dépose dans les Releases du repo.
+# Se lance à chaque modification de main, ou à la main depuis l'onglet Actions.
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      - name: Générer le projet Android
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+
+      # arm64 uniquement : c'est le format des téléphones Android récents
+      - name: Construire l'APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g"
+
+      - name: Déposer l'APK dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk suivi-sport.apk
+          gh release delete test-android --yes --cleanup-tag || true
+          gh release create test-android suivi-sport.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Version de test Android" \
+            --notes "Construite automatiquement depuis le commit $GITHUB_SHA. Pour l'installer, télécharge suivi-sport.apk sur ton téléphone."
