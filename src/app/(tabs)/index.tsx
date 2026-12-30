@@ -21,6 +21,7 @@ import { formatWeight } from '@/lib/weight';
 import { useSessions } from '@/stores/sessions';
 import { useSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
+import { useWorkouts } from '@/stores/workouts';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -107,6 +108,8 @@ export default function HomeScreen() {
 
 function NextSessionCard({ today, onPress }: { today: string; onPress: () => void }) {
   const sessions = useSessions((state) => state.sessions);
+  const workoutIds = useSessions((state) => state.workoutIds);
+  const workouts = useWorkouts((state) => state.workouts);
   const nextDate = Object.keys(sessions)
     .sort()
     .find((date) => date >= today && sessions[date] === 'planned');
@@ -115,6 +118,7 @@ function NextSessionCard({ today, onPress }: { today: string; onPress: () => voi
     return <EmptyCard label="Prochaine séance" text="Rien de prévu" action="Prévoir" onPress={onPress} />;
   }
 
+  const workout = workouts[workoutIds[nextDate]];
   const title =
     nextDate === today
       ? "Aujourd'hui"
@@ -128,7 +132,10 @@ function NextSessionCard({ today, onPress }: { today: string; onPress: () => voi
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
         {title}
       </Text>
-      <Text style={styles.detail}>{formatShortDate(nextDate)}</Text>
+      <Text style={styles.detail} numberOfLines={1}>
+        {workout ? `${workout.name} · ` : ''}
+        {formatShortDate(nextDate)}
+      </Text>
     </Card>
   );
 }

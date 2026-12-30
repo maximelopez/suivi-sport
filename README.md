@@ -10,6 +10,7 @@ Application mobile pour suivre ses séances de sport et son poids. Les données 
 
 - **Accueil** : anneau de la semaine, objectif réglable (1 à 7 séances), semaines réussies d'affilée, prochaine séance et dernier poids.
 - **Salle** : calendrier des séances faites, prévues et manquées, avec l'historique du mois. Une vue Année montre le total et les 12 mois en un coup d'œil.
+- **Mes séances** : des séances personnalisées (« Séance 1 : pecs, triceps »), à choisir quand on note ou prévoit un jour.
 - **Poids** : ajout d'une pesée à n'importe quelle date passée, courbe d'évolution, modification et suppression.
 - **Compte** (facultatif) : connexion par code reçu par e-mail, sauvegarde et synchronisation entre appareils.
 
@@ -52,11 +53,11 @@ npx expo install nom-du-paquet
 
 ```
 src/
-  app/          Les écrans : (tabs)/index (Accueil), gym (Salle), weight (Poids), et account (Compte)
+  app/          Les écrans : (tabs)/index (Accueil), gym (Salle), weight (Poids), workouts (Mes séances) et account (Compte)
   components/   Les éléments d'interface
   hooks/        useToday (date du jour), useAutoSync (synchronisation automatique)
   lib/          Dates, couleurs, vibrations, calculs, Appwrite
-  stores/       Les données : séances, poids, réglages, compte
+  stores/       Les données : séances, poids, réglages, séances personnalisées, compte
 ```
 
 - Le code est en anglais, les textes affichés sont en français.
@@ -64,13 +65,14 @@ src/
 
 ## Données
 
-Les données sont dans trois stores, enregistrés sur le téléphone. Un quatrième, `account`, garde la connexion. Les dates sont des clés au format `AAAA-MM-JJ`, à l'heure locale.
+Les données sont dans quatre stores, enregistrés sur le téléphone. Un cinquième, `account`, garde la connexion. Les dates sont des clés au format `AAAA-MM-JJ`, à l'heure locale.
 
 | Store | Contenu |
 |---|---|
-| `sessions` | `{ "2026-12-29": "done" }`, ou `"planned"` pour une séance prévue |
+| `sessions` | `{ "2026-12-29": "done" }`, ou `"planned"` pour une séance prévue. `workoutIds` donne la séance choisie pour chaque date |
 | `weights` | `{ "2026-12-29": 75.4 }`, en kilos |
 | `settings` | L'objectif par semaine et son historique |
+| `workouts` | Les séances personnalisées : nom et contenu. Une séance supprimée est gardée pour l'historique |
 
 Une séance « manquée » n'est pas enregistrée : c'est une séance prévue dont la date est passée.
 
@@ -88,11 +90,11 @@ Réglages du projet Appwrite :
 
 | Table | Colonnes |
 |---|---|
-| `sessions` | `date` varchar(10), `status` varchar(10), `updatedAt` datetime, toutes obligatoires |
+| `sessions` | `date` varchar(10), `status` varchar(10), `updatedAt` datetime, obligatoires, et `workoutId` varchar(36) facultatif |
 | `weights` | `date` varchar(10), `kg` float facultatif entre 20 et 400, `updatedAt` datetime |
 
 - Une ligne supprimée est gardée avec le statut `deleted`, ou sans poids : c'est ce qui permet de la supprimer sur les autres appareils.
-- L'objectif par semaine est rangé dans les préférences du compte.
+- L'objectif par semaine et les séances personnalisées sont rangés dans les préférences du compte.
 - En offre gratuite, le projet est mis en pause si la console n'est pas ouverte pendant 7 jours. L'app continue de marcher, et la synchronisation reprend une fois le projet réactivé.
 
 ## Construire l'APK Android

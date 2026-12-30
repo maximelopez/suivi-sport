@@ -6,6 +6,7 @@ import { useAccount, type AccountUser } from '@/stores/account';
 import { useSessions } from '@/stores/sessions';
 import { useSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
+import { useWorkouts } from '@/stores/workouts';
 
 // Envoie un code par e-mail. Crée le compte si l'adresse est nouvelle.
 export async function sendCode(email: string) {
@@ -25,7 +26,8 @@ export async function confirmCode(code: string) {
 
   const hasData =
     Object.keys(useSessions.getState().sessions).length > 0 ||
-    Object.keys(useWeights.getState().weights).length > 0;
+    Object.keys(useWeights.getState().weights).length > 0 ||
+    Object.keys(useWorkouts.getState().workouts).length > 0;
   if (ownerId && ownerId !== user.id && hasData) {
     useAccount.setState({ conflictUser: user, pendingLogin: null });
   } else {
@@ -57,6 +59,7 @@ export function replaceData() {
   useSessions.getState().clear();
   useWeights.getState().clear();
   useSettings.getState().clear();
+  useWorkouts.getState().clear();
   signIn(conflictUser);
 }
 

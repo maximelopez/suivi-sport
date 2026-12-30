@@ -6,9 +6,10 @@ import { useAccount } from '@/stores/account';
 import { useSessions } from '@/stores/sessions';
 import { useSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
+import { useWorkouts } from '@/stores/workouts';
 
 const DELAY_AFTER_CHANGE = 2000;
-const STORES = [useAccount, useSessions, useWeights, useSettings];
+const STORES = [useAccount, useSessions, useWeights, useSettings, useWorkouts];
 
 // Synchronise à l'ouverture, au retour dans l'app et peu après chaque modification
 export function useAutoSync() {
@@ -36,6 +37,9 @@ export function useAutoSync() {
       }),
       useSettings.subscribe((state, previous) => {
         if (state.updatedAt !== previous.updatedAt) syncSoon();
+      }),
+      useWorkouts.subscribe((state, previous) => {
+        if (state.workouts !== previous.workouts) syncSoon();
       }),
     ];
     const appState = AppState.addEventListener('change', (state) => {

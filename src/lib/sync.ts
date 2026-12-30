@@ -2,15 +2,22 @@ import { Permission, Query, Role, type Models } from 'react-native-appwrite';
 
 import { account, DATABASE_ID, getErrorKind, SESSIONS_TABLE, tables, WEIGHTS_TABLE } from '@/lib/appwrite';
 import { getChanges, type Change } from '@/lib/tracking';
+import { hasNewer, mergeWorkouts } from '@/lib/workouts';
 import { useAccount } from '@/stores/account';
-import { useSessions, type SessionStatus } from '@/stores/sessions';
+import { getEntries, useSessions, type SessionStatus } from '@/stores/sessions';
 import { useSettings, type SyncedSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
+import { useWorkouts, type Workouts } from '@/stores/workouts';
 
 const PAGE_SIZE = 100;
 const DELETED = 'deleted';
 
-type SessionRow = Models.Row & { date: string; status: SessionStatus | typeof DELETED; updatedAt: string };
+type SessionRow = Models.Row & {
+  date: string;
+  status: SessionStatus | typeof DELETED;
+  workoutId: string | null;
+  updatedAt: string;
+};
 type WeightRow = Models.Row & { date: string; kg: number | null; updatedAt: string };
 
 let currentSync: Promise<void> | null = null;
@@ -44,7 +51,7 @@ async function runSync() {
   const userId = useAccount.getState().user!.id;
   useAccount.setState({ isSyncing: true, syncError: null });
   try {
-    await syncSettings(userId);
+    await syncPrefs(userId);
     // D'abord recevoir, puis envoyer : une version plus récente en ligne n'est jamais écrasée
     await pullSessions(userId);
     await pullWeights(userId);
@@ -61,23 +68,32 @@ async function runSync() {
   }
 }
 
-// L'objectif est rangé dans les préférences du compte Appwrite
-async function syncSettings(userId: string) {
-  const user = await account.get<{ settings?: string }>();
+// L'objectif et les séances créées sont rangés dans les préférences du compte Appwrite
+async function syncPrefs(userId: string) {
+  const user = await account.get<{ settings?: string; workouts?: string }>();
   checkUser(userId);
   if (user.$id !== userId) throw new AccountChanged();
+  const changes: { settings?: string; workouts?: string } = {};
 
-  const local = useSettings.getState();
-  const remote: SyncedSettings | null = user.prefs.settings ? JSON.parse(user.prefs.settings) : null;
-
-  if (remote && (!local.updatedAt || Date.parse(remote.updatedAt) > Date.parse(local.updatedAt))) {
-    local.replace(remote);
-  } else if (local.updatedAt && local.updatedAt !== remote?.updatedAt) {
-    const { weeklyGoal, goalHistory, updatedAt } = local;
-    await account.updatePrefs({
-      prefs: { ...user.prefs, settings: JSON.stringify({ weeklyGoal, goalHistory, updatedAt }) },
-    });
+  const settings = useSettings.getState();
+  const remoteSettings: SyncedSettings | null = user.prefs.settings ? JSON.parse(user.prefs.settings) : null;
+  if (
+    remoteSettings &&
+    (!settings.updatedAt || Date.parse(remoteSettings.updatedAt) > Date.parse(settings.updatedAt))
+  ) {
+    settings.replace(remoteSettings);
+  } else if (settings.updatedAt && settings.updatedAt !== remoteSettings?.updatedAt) {
+    const { weeklyGoal, goalHistory, updatedAt } = settings;
+    changes.settings = JSON.stringify({ weeklyGoal, goalHistory, updatedAt });
   }
+
+  const { workouts, replace } = useWorkouts.getState();
+  const remoteWorkouts: Workouts = user.prefs.workouts ? JSON.parse(user.prefs.workouts) : {};
+  const merged = mergeWorkouts(workouts, remoteWorkouts);
+  if (hasNewer(remoteWorkouts, workouts)) replace(merged);
+  if (hasNewer(workouts, remoteWorkouts)) changes.workouts = JSON.stringify(merged);
+
+  if (Object.keys(changes).length > 0) await account.updatePrefs({ prefs: { ...user.prefs, ...changes } });
 }
 
 // Reçoit les lignes modifiées depuis la dernière fois
@@ -108,9 +124,9 @@ async function pull<Row extends Models.Row>(tableId: string, userId: string, mer
 const pullSessions = (userId: string) =>
   pull<SessionRow>(SESSIONS_TABLE, userId, (rows) =>
     useSessions.getState().mergeRemote(
-      rows.map(({ date, status, updatedAt }) => ({
+      rows.map(({ date, status, workoutId, updatedAt }) => ({
         key: date,
-        value: status === DELETED ? null : status,
+        value: status === DELETED ? null : { status, workoutId },
         updatedAt,
       }))
     )
@@ -150,8 +166,8 @@ function pushSessions(userId: string) {
   return push(
     SESSIONS_TABLE,
     userId,
-    getChanges(state.sessions, state),
-    (status) => ({ status: status ?? DELETED }),
+    getChanges(getEntries(state), state),
+    (entry) => ({ status: entry?.status ?? DELETED, workoutId: entry?.workoutId ?? null }),
     state.markSent
   );
 }
