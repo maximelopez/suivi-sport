@@ -14,8 +14,10 @@ export function DayCircle({ day, status, isToday, isHighlighted }: DayCircleProp
   const styles = useStyles();
 
   return (
-    <View style={[styles.halo, isHighlighted && styles.highlighted]}>
-      <View style={[styles.circle, status && styles[status]]}>
+    <View style={styles.cell}>
+      {/* Le rond de sélection est ajouté ou retiré en entier : si seul son fond changeait, Android pouvait l'afficher carré */}
+      {isHighlighted && <View style={status ? styles.haloLarge : styles.halo} />}
+      <View key={status ?? 'none'} style={[styles.circle, status && styles[status]]}>
         <Text
           allowFontScaling={false}
           style={[styles.text, isToday && styles.todayText, status && styles[`${status}Text`]]}>
@@ -28,9 +30,27 @@ export function DayCircle({ day, status, isToday, isHighlighted }: DayCircleProp
 
 const useStyles = createThemedStyles((colors) =>
   StyleSheet.create({
-    halo: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-    highlighted: { backgroundColor: colors.accentSoft },
-    circle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+    cell: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+    halo: {
+      position: 'absolute',
+      top: 3,
+      left: 3,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.accentSoft,
+    },
+    // Plus grand que le rond d'une séance, pour rester visible autour
+    haloLarge: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: colors.accentSoft,
+    },
+    circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     done: { backgroundColor: colors.accent },
     planned: { borderWidth: 2, borderColor: colors.accent },
     missed: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.missed },
