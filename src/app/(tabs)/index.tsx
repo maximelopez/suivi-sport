@@ -12,6 +12,7 @@ import { ProgressRing } from '@/components/progress-ring';
 import { Screen } from '@/components/screen';
 import { WeekStrip } from '@/components/week-strip';
 import { WeightSparkline } from '@/components/weight-sparkline';
+import { WorkoutPicker } from '@/components/workout-picker';
 import { useToday } from '@/hooks/use-today';
 import { addDays, capitalize, formatDate, formatShortDate, formatWeekday, getWeek } from '@/lib/date';
 import { hapticSuccess, hapticTick } from '@/lib/haptics';
@@ -93,6 +94,8 @@ export default function HomeScreen() {
             hasCheck={isDoneToday}
             onPress={toggleToday}
           />
+
+          {isDoneToday && <WorkoutPicker date={today} />}
         </Card>
 
         <View style={styles.row}>

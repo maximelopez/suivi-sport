@@ -39,14 +39,14 @@ export function WorkoutPicker({ date }: { date: string }) {
         })}
       </View>
       {selected?.content !== '' && (
-        <Text style={styles.content}>{selected ? selected.content : 'Quelle séance ? Tu peux aussi ne rien choisir.'}</Text>
+        <Text style={styles.content}>{selected ? selected.content : "Quelle séance ? C'est facultatif."}</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 10 },
+  container: { alignSelf: 'stretch', gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 44,
