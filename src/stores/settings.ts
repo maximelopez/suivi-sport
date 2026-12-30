@@ -11,20 +11,28 @@ type SettingsState = {
   weeklyGoal: number;
   // Objectif choisi à partir de chaque semaine (clé : le lundi), pour ne pas rejuger les semaines passées
   goalHistory: Record<string, number>;
+  // Date de la dernière modification sur ce téléphone, pour la synchronisation
+  updatedAt: string | null;
   setWeeklyGoal: (goal: number) => void;
+  replace: (settings: SyncedSettings) => void;
+  clear: () => void;
 };
+
+export type SyncedSettings = { weeklyGoal: number; goalHistory: Record<string, number>; updatedAt: string };
+
+const DEFAULTS = { weeklyGoal: 3, goalHistory: {}, updatedAt: null };
 
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
-      weeklyGoal: 3,
-      goalHistory: {},
+      ...DEFAULTS,
       setWeeklyGoal: (goal) =>
         set((state) => {
           const weeklyGoal = Math.min(7, Math.max(1, goal));
           const monday = getWeek(toDateKey())[0];
           return {
             weeklyGoal,
+            updatedAt: new Date().toISOString(),
             goalHistory: {
               [BEFORE_FIRST_CHANGE]: state.weeklyGoal,
               ...state.goalHistory,
@@ -32,6 +40,8 @@ export const useSettings = create<SettingsState>()(
             },
           };
         }),
+      replace: (settings) => set(settings),
+      clear: () => set(DEFAULTS),
     }),
     {
       name: 'settings',

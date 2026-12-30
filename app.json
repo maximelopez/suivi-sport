@@ -12,6 +12,11 @@
     },
     "android": {
       "package": "com.maximelopez.suivisport",
+      "blockedPermissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.WAKE_LOCK"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#4B4AD6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

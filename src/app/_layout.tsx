@@ -1,53 +1,28 @@
-import { Tabs } from 'expo-router/js-tabs';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SymbolView } from 'expo-symbols';
 
-import { TabBar } from '@/components/tab-bar';
+import { useAutoSync } from '@/hooks/use-auto-sync';
 import { colors } from '@/lib/theme';
 
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 export default function RootLayout() {
+  useAutoSync();
+
   return (
     <>
       <StatusBar style="dark" />
-      <Tabs
-        tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}>
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Accueil',
-            tabBarIcon: ({ color, size }) => (
-              <SymbolView name={{ ios: 'house.fill', android: 'home', web: 'home' }} size={size} tintColor={color} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="gym"
-          options={{
-            title: 'Salle',
-            tabBarIcon: ({ color, size }) => (
-              <SymbolView
-                name={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
-                size={size}
-                tintColor={color}
-              />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="weight"
-          options={{
-            title: 'Poids',
-            tabBarIcon: ({ color, size }) => (
-              <SymbolView
-                name={{ ios: 'chart.line.uptrend.xyaxis', android: 'show_chart', web: 'show_chart' }}
-                size={size}
-                tintColor={color}
-              />
-            ),
-          }}
-        />
-      </Tabs>
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.accent,
+          headerTitleStyle: { color: colors.text },
+          contentStyle: { backgroundColor: colors.background },
+        }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Accueil' }} />
+        <Stack.Screen name="account" options={{ title: 'Compte' }} />
+      </Stack>
     </>
   );
 }

@@ -1,6 +1,6 @@
 # Séances
 
-Application mobile pour suivre ses séances de sport et son poids. Les données restent sur le téléphone : pas de compte, pas de serveur.
+Application mobile pour suivre ses séances de sport et son poids. Les données sont enregistrées sur le téléphone. Un compte facultatif permet de les sauvegarder en ligne.
 
 « Séances » est un nom provisoire.
 
@@ -11,6 +11,7 @@ Application mobile pour suivre ses séances de sport et son poids. Les données 
 - **Accueil** : anneau de la semaine, objectif réglable (1 à 7 séances), semaines réussies d'affilée, prochaine séance et dernier poids.
 - **Salle** : calendrier des séances faites, prévues et manquées, avec l'historique du mois.
 - **Poids** : ajout d'une pesée à n'importe quelle date passée, courbe d'évolution, modification et suppression.
+- **Compte** (facultatif) : connexion par code reçu par e-mail, sauvegarde et synchronisation entre appareils.
 
 ## Technologies
 
@@ -19,6 +20,7 @@ Application mobile pour suivre ses séances de sport et son poids. Les données 
 | Base | Expo SDK 58, React Native, TypeScript |
 | Navigation | Expo Router |
 | Données | Zustand, enregistré avec AsyncStorage |
+| Compte et sauvegarde | Appwrite Cloud (Francfort) |
 | Animations | Reanimated |
 | Courbes et anneau | react-native-svg |
 | Calendrier | react-native-calendars |
@@ -50,11 +52,11 @@ npx expo install nom-du-paquet
 
 ```
 src/
-  app/          Les écrans : index (Accueil), gym (Salle), weight (Poids)
+  app/          Les écrans : (tabs)/index (Accueil), gym (Salle), weight (Poids), et account (Compte)
   components/   Les éléments d'interface
-  hooks/        useToday : la date du jour, toujours à jour
-  lib/          Dates, couleurs, vibrations, calculs
-  stores/       Les données : séances, poids, réglages
+  hooks/        useToday (date du jour), useAutoSync (synchronisation automatique)
+  lib/          Dates, couleurs, vibrations, calculs, Appwrite
+  stores/       Les données : séances, poids, réglages, compte
 ```
 
 - Le code est en anglais, les textes affichés sont en français.
@@ -62,7 +64,7 @@ src/
 
 ## Données
 
-Trois stores sont enregistrés sur le téléphone. Les dates sont des clés au format `AAAA-MM-JJ`, à l'heure locale.
+Les données sont dans trois stores, enregistrés sur le téléphone. Un quatrième, `account`, garde la connexion. Les dates sont des clés au format `AAAA-MM-JJ`, à l'heure locale.
 
 | Store | Contenu |
 |---|---|
@@ -72,7 +74,26 @@ Trois stores sont enregistrés sur le téléphone. Les dates sont des clés au f
 
 Une séance « manquée » n'est pas enregistrée : c'est une séance prévue dont la date est passée.
 
-**Désinstaller l'app efface toutes les données.** Il n'y a pas encore d'export.
+**Sans compte, désinstaller l'app efface toutes les données.** Il n'y a pas encore d'export.
+
+## Sauvegarde en ligne
+
+Le téléphone reste la copie principale : l'app marche sans compte et sans réseau. Une fois connecté, elle se synchronise à l'ouverture et après chaque modification. Si la même date a été modifiée sur deux appareils, la modification la plus récente gagne.
+
+Réglages du projet Appwrite :
+
+- Adresse et identifiant du projet dans `.env`. Ces valeurs sont publiques. **Ne jamais y mettre de clé API.**
+- App React Native enregistrée avec l'identifiant `com.maximelopez.suivisport`.
+- Base `seances`, avec deux tables. Sur chacune : permission **Create** seule pour **All users**, et **Row level security** activé.
+
+| Table | Colonnes |
+|---|---|
+| `sessions` | `date` varchar(10), `status` varchar(10), `updatedAt` datetime, toutes obligatoires |
+| `weights` | `date` varchar(10), `kg` float facultatif entre 20 et 400, `updatedAt` datetime |
+
+- Une ligne supprimée est gardée avec le statut `deleted`, ou sans poids : c'est ce qui permet de la supprimer sur les autres appareils.
+- L'objectif par semaine est rangé dans les préférences du compte.
+- En offre gratuite, le projet est mis en pause si la console n'est pas ouverte pendant 7 jours. L'app continue de marcher, et la synchronisation reprend une fois le projet réactivé.
 
 ## Construire l'APK Android
 

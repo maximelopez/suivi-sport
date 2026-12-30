@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig, ZoomIn } from 'react-native-reanimated';
 
+import { AccountButton } from '@/components/account-button';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { GoalSheet } from '@/components/goal-sheet';
@@ -52,7 +53,7 @@ export default function HomeScreen() {
 
   return (
     <>
-      <Screen subtitle={capitalize(formatDate(today))} title="Cette semaine">
+      <Screen subtitle={capitalize(formatDate(today))} title="Cette semaine" action={<AccountButton />}>
         <Card style={styles.weekCard}>
           <PressableScale
             accessibilityLabel={`${doneCount} sur ${weeklyGoal} séances. Modifier l'objectif`}
