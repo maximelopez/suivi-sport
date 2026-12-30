@@ -1,25 +1,23 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { SessionCalendar } from '@/components/session-calendar';
-import { capitalize, formatDate, toDateKey } from '@/lib/date';
-import { createThemedStyles } from '@/lib/theme';
+import { useToday } from '@/hooks/use-today';
+import { capitalize, formatDate } from '@/lib/date';
+import { hapticSuccess, hapticTick } from '@/lib/haptics';
+import { getDisplayStatus, STATUS_LABELS } from '@/lib/session-status';
+import { colors } from '@/lib/theme';
 import { useSessions } from '@/stores/sessions';
 
 export default function GymScreen() {
-  const styles = useStyles();
-  const today = toDateKey();
+  const today = useToday();
   const [selectedDate, setSelectedDate] = useState(today);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
 
   const sessions = useSessions((state) => state.sessions);
-  const setSession = useSessions((state) => state.setSession);
-  const removeSession = useSessions((state) => state.removeSession);
-
-  const selectedStatus = sessions[selectedDate];
 
   // Séances faites du mois affiché, de la plus récente à la plus ancienne
   const doneDates = Object.keys(sessions)
@@ -32,44 +30,28 @@ export default function GymScreen() {
       <SessionCalendar
         selectedDate={selectedDate}
         visibleMonth={visibleMonth}
-        onSelectDate={setSelectedDate}
+        onSelectDate={(date) => {
+          hapticTick();
+          setSelectedDate(date);
+        }}
         onChangeMonth={setVisibleMonth}
       />
 
-      <Card style={styles.panel}>
-        <Text style={styles.title}>{capitalize(formatDate(selectedDate))}</Text>
-        <View style={styles.actions}>
-          {selectedDate <= today && selectedStatus !== 'done' && (
-            <Button title="J'y suis allé" style={styles.action} onPress={() => setSession(selectedDate, 'done')} />
-          )}
-          {selectedDate >= today && !selectedStatus && (
-            <Button
-              title="Prévoir"
-              variant="outline"
-              style={styles.action}
-              onPress={() => setSession(selectedDate, 'planned')}
-            />
-          )}
-          {selectedStatus && (
-            <Button
-              title="Supprimer"
-              variant="danger"
-              style={styles.action}
-              onPress={() => removeSession(selectedDate)}
-            />
-          )}
-        </View>
-      </Card>
+      <DayCard date={selectedDate} today={today} />
 
       <View style={styles.historyHeader}>
-        <Text style={styles.title}>Historique</Text>
-        <Text style={styles.count}>
-          {doneDates.length} {doneDates.length > 1 ? 'séances faites' : 'séance faite'}
+        <Text style={styles.title} accessibilityRole="header">
+          Historique
         </Text>
+        {doneDates.length > 0 && (
+          <Text style={styles.count}>
+            {doneDates.length} {doneDates.length > 1 ? 'séances' : 'séance'} ce mois
+          </Text>
+        )}
       </View>
 
       <Card style={styles.list}>
-        {doneDates.length === 0 && <Text style={styles.empty}>Aucune séance faite ce mois-ci</Text>}
+        {doneDates.length === 0 && <Text style={styles.empty}>Aucune séance faite ce mois</Text>}
         {doneDates.map((date, i) => (
           <Text key={date} style={[styles.item, i > 0 && styles.separator]}>
             {capitalize(formatDate(date))}
@@ -80,23 +62,63 @@ export default function GymScreen() {
   );
 }
 
-const useStyles = createThemedStyles((colors) =>
-  StyleSheet.create({
-    panel: { gap: 14 },
-    title: { fontSize: 17, fontWeight: '600', color: colors.text },
-    actions: { flexDirection: 'row', gap: 12 },
-    action: { flex: 1 },
-    historyHeader: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      marginHorizontal: 4,
-      marginBottom: -6,
-    },
-    count: { fontSize: 14, color: colors.textSecondary },
-    list: { paddingVertical: 0 },
-    item: { fontSize: 15, paddingVertical: 14, color: colors.text },
-    separator: { borderTopWidth: 1, borderTopColor: colors.border },
-    empty: { fontSize: 15, paddingVertical: 14, color: colors.textSecondary },
-  })
-);
+// Le jour choisi, avec l'action qui correspond à sa date
+function DayCard({ date, today }: { date: string; today: string }) {
+  const status = useSessions((state) => state.sessions[date]);
+  const setSession = useSessions((state) => state.setSession);
+  const removeSession = useSessions((state) => state.removeSession);
+
+  const displayStatus = getDisplayStatus(date, status, today);
+  const isFuture = date > today;
+  const canCancel = status === 'done' || (status === 'planned' && isFuture);
+
+  function cancel() {
+    hapticTick();
+    removeSession(date);
+  }
+
+  return (
+    <Card style={styles.panel}>
+      <View style={styles.panelText}>
+        <Text style={styles.title}>{capitalize(formatDate(date))}</Text>
+        <Text style={styles.status}>
+          {displayStatus ? STATUS_LABELS[displayStatus] : date === today ? "Aujourd'hui" : 'Aucune séance'}
+        </Text>
+      </View>
+
+      {canCancel ? (
+        <Button title="Annuler la séance" variant="soft" onPress={cancel} />
+      ) : (
+        <Button
+          title={isFuture ? 'Prévoir une séance' : "J'y suis allé"}
+          onPress={() => {
+            hapticSuccess();
+            setSession(date, isFuture ? 'planned' : 'done');
+          }}
+        />
+      )}
+
+      {/* Séance prévue aujourd'hui ou manquée : on peut aussi la retirer du calendrier */}
+      {status === 'planned' && !isFuture && <TextButton title="Retirer du calendrier" onPress={cancel} />}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { gap: 14, paddingHorizontal: 16, paddingBottom: 16 },
+  panelText: { paddingHorizontal: 4 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
+  status: { fontSize: 15, lineHeight: 20, color: colors.textSecondary },
+  historyHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingTop: 8,
+  },
+  count: { fontSize: 15, color: colors.textSecondary },
+  list: { paddingVertical: 0, paddingHorizontal: 20 },
+  item: { fontSize: 16, lineHeight: 21, paddingVertical: 15, color: colors.text },
+  separator: { borderTopWidth: 1, borderTopColor: colors.separator },
+  empty: { fontSize: 16, lineHeight: 21, paddingVertical: 15, color: colors.textSecondary },
+});

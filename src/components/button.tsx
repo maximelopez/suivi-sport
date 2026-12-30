@@ -1,47 +1,68 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { StyleSheet, Text } from 'react-native';
+import Animated, { LayoutAnimationConfig, ZoomIn } from 'react-native-reanimated';
 
-import { createThemedStyles } from '@/lib/theme';
+import { PressableScale } from '@/components/pressable-scale';
+import { colors } from '@/lib/theme';
 
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'outline' | 'danger';
+  variant?: 'primary' | 'soft';
+  hasCheck?: boolean;
   disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = 'primary', disabled, style }: ButtonProps) {
-  const styles = useStyles();
+export function Button({ title, onPress, variant = 'primary', hasCheck, disabled }: ButtonProps) {
+  const color = variant === 'primary' ? colors.onAccent : hasCheck ? colors.text : colors.accent;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
+    <PressableScale
       disabled={disabled}
+      accessibilityState={{ disabled }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        styles[variant],
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-        style,
-      ]}>
-      <Text style={[styles.text, styles[`${variant}Text`]]}>{title}</Text>
-    </Pressable>
+      style={[styles.button, styles[variant], disabled && styles.disabled]}>
+      <LayoutAnimationConfig skipEntering>
+        {hasCheck && (
+          <Animated.View entering={ZoomIn.springify().damping(14)}>
+            <SymbolView
+              name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+              size={22}
+              tintColor={color}
+            />
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
+      <Text style={[styles.text, { color }]}>{title}</Text>
+    </PressableScale>
   );
 }
 
-const useStyles = createThemedStyles((colors) =>
-  StyleSheet.create({
-    button: { minHeight: 48, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    primary: { backgroundColor: colors.accent },
-    outline: { borderWidth: 2, borderColor: colors.accent },
-    danger: {},
-    disabled: { opacity: 0.4 },
-    pressed: { opacity: 0.7 },
-    text: { fontSize: 15, fontWeight: '600' },
-    primaryText: { color: colors.onAccent },
-    outlineText: { color: colors.accent },
-    dangerText: { color: colors.danger },
-  })
-);
+type TextButtonProps = { title: string; onPress: () => void; color?: string };
+
+export function TextButton({ title, onPress, color = colors.textSecondary }: TextButtonProps) {
+  return (
+    <PressableScale onPress={onPress} style={styles.textButton}>
+      <Text style={[styles.textButtonLabel, { color }]}>{title}</Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    alignSelf: 'stretch',
+    minHeight: 56,
+    paddingHorizontal: 20,
+    borderRadius: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  primary: { backgroundColor: colors.accent },
+  soft: { backgroundColor: colors.accentSoft },
+  disabled: { opacity: 0.4 },
+  text: { fontSize: 17, fontWeight: '600' },
+  textButton: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  textButtonLabel: { fontSize: 16, fontWeight: '600' },
+});

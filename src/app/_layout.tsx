@@ -2,22 +2,16 @@ import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 
-import { useColors } from '@/lib/theme';
+import { TabBar } from '@/components/tab-bar';
+import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
-  const colors = useColors();
-
   return (
     <>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <Tabs
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: colors.background },
-          tabBarActiveTintColor: colors.accent,
-          tabBarInactiveTintColor: colors.textSecondary,
-          tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-        }}>
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}>
         <Tabs.Screen
           name="index"
           options={{

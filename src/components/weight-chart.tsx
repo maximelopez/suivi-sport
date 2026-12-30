@@ -1,84 +1,108 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { LineChart } from 'react-native-gifted-charts';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { fromDateKey } from '@/lib/date';
-import { createThemedStyles, useColors } from '@/lib/theme';
+import { formatShortDate } from '@/lib/date';
+import { colors } from '@/lib/theme';
+import { getPathLength, getWeightPoints, toPath } from '@/lib/weight';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const Y_AXIS_WIDTH = 32;
-const EDGE = 12;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-function formatShort(dateKey: string) {
-  return fromDateKey(dateKey).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: '2-digit',
-  });
+const HEIGHT = 190;
+const TOP = 12;
+const BOTTOM = 162;
+const LABELS_WIDTH = 38;
+
+// Échelle en kilos entiers, avec 4 lignes : elle part juste en dessous du poids le plus bas
+function getScale(values: number[]) {
+  const min = Math.floor(Math.min(...values));
+  const step = Math.max(1, Math.ceil((Math.max(...values) - min) / 3));
+  return { min, max: min + step * 3, ticks: [0, 1, 2, 3].map((i) => min + i * step) };
 }
 
-export function WeightChart({ weights }: { weights: Record<string, number> }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const { width } = useWindowDimensions();
-  const dates = Object.keys(weights).sort();
-
-  if (dates.length < 2) {
-    return <Text style={styles.empty}>Ajoute au moins deux pesées pour voir la courbe.</Text>;
-  }
-
-  // Largeur disponible : écran moins les marges de l'écran et de la carte (4 x 16) et l'axe vertical
-  const plotWidth = width - 64 - Y_AXIS_WIDTH - EDGE * 2;
-
-  // L'espace entre deux points dépend du nombre de jours qui les sépare
-  const days = dates.map((date) => Math.round(fromDateKey(date).getTime() / DAY_MS));
-  const totalDays = days[days.length - 1] - days[0];
-
-  const data = dates.map((date, i) => ({
-    value: weights[date],
-    spacing: i < days.length - 1 ? ((days[i + 1] - days[i]) / totalDays) * plotWidth : 0,
-  }));
-
-  // L'axe vertical démarre au kilo juste en dessous du poids le plus bas
-  const values = Object.values(weights);
-  const min = Math.floor(Math.min(...values));
-  const range = Math.max(4, Math.ceil((Math.max(...values) - min) / 4) * 4);
+export function WeightChart({ weights, dates }: { weights: Record<string, number>; dates: string[] }) {
+  const [width, setWidth] = useState(0);
 
   return (
-    <View>
-      <LineChart
-        data={data}
-        width={plotWidth + EDGE * 2}
-        height={200}
-        initialSpacing={EDGE}
-        endSpacing={EDGE}
-        disableScroll
-        rulesLength={plotWidth + EDGE * 2}
-        xAxisLength={plotWidth + EDGE * 2}
-        yAxisOffset={min}
-        maxValue={range}
-        noOfSections={4}
-        yAxisLabelWidth={Y_AXIS_WIDTH}
-        yAxisThickness={0}
-        yAxisTextStyle={styles.label}
-        xAxisColor={colors.border}
-        rulesColor={colors.border}
-        color={colors.accent}
-        thickness={2}
-        dataPointsColor={colors.accent}
-        dataPointsRadius={3}
-      />
-      <View style={styles.labels}>
-        <Text style={styles.label}>{formatShort(dates[0])}</Text>
-        <Text style={styles.label}>{formatShort(dates[dates.length - 1])}</Text>
-      </View>
+    <View style={styles.container} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0 && <Chart weights={weights} dates={dates} width={width} />}
     </View>
   );
 }
 
-const useStyles = createThemedStyles((colors) =>
-  StyleSheet.create({
-    labels: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: Y_AXIS_WIDTH },
-    label: { fontSize: 12, color: colors.textSecondary },
-    empty: { fontSize: 15, color: colors.textSecondary },
-  })
-);
+type ChartProps = { weights: Record<string, number>; dates: string[]; width: number };
+
+function Chart({ weights, dates, width }: ChartProps) {
+  const scale = getScale(dates.map((date) => weights[date]));
+  const plotWidth = width - LABELS_WIDTH;
+  // On garde un peu de place à droite pour le dernier point
+  const points = getWeightPoints(weights, dates, { width: plotWidth - 8, top: TOP, bottom: BOTTOM }, scale);
+  const last = points[points.length - 1];
+  const path = toPath(points);
+  const length = getPathLength(points);
+
+  // La courbe se dessine à l'ouverture et à chaque changement
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.set(0);
+    progress.set(withDelay(100, withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.cubic) })));
+  }, [path, progress]);
+
+  const lineProps = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - progress.get()) }));
+  const areaProps = useAnimatedProps(() => ({ fillOpacity: 0.6 * progress.get() }));
+  const pointProps = useAnimatedProps(() => ({ opacity: progress.get() > 0.95 ? 1 : 0 }));
+
+  return (
+    <Svg
+      width={width}
+      height={HEIGHT}
+      accessibilityRole="image"
+      accessibilityLabel={`Courbe du poids, du ${formatShortDate(dates[0])} au ${formatShortDate(dates[dates.length - 1])}`}>
+      {scale.ticks.map((tick) => {
+        const y = BOTTOM - ((tick - scale.min) / (scale.max - scale.min)) * (BOTTOM - TOP);
+        return <Line key={tick} x1={0} x2={plotWidth} y1={y} y2={y} stroke={colors.separator} />;
+      })}
+      {scale.ticks.map((tick) => {
+        const y = BOTTOM - ((tick - scale.min) / (scale.max - scale.min)) * (BOTTOM - TOP);
+        return (
+          <SvgText key={tick} x={width} y={y + 4} textAnchor="end" fontSize={12} fill={colors.textSecondary}>
+            {tick}
+          </SvgText>
+        );
+      })}
+      <AnimatedPath
+        d={`${path}L${last.x} ${BOTTOM}L0 ${BOTTOM}Z`}
+        fill={colors.weightSoft}
+        animatedProps={areaProps}
+      />
+      <AnimatedPath
+        d={path}
+        fill="none"
+        stroke={colors.weight}
+        strokeWidth={3.5}
+        strokeLinejoin="round"
+        strokeDasharray={length}
+        animatedProps={lineProps}
+      />
+      <AnimatedCircle
+        cx={last.x}
+        cy={last.y}
+        r={6}
+        fill={colors.weight}
+        stroke={colors.card}
+        strokeWidth={3}
+        animatedProps={pointProps}
+      />
+      <SvgText x={0} y={HEIGHT - 4} fontSize={12} fill={colors.textSecondary}>
+        {formatShortDate(dates[0])}
+      </SvgText>
+      <SvgText x={plotWidth} y={HEIGHT - 4} textAnchor="end" fontSize={12} fill={colors.textSecondary}>
+        {formatShortDate(dates[dates.length - 1])}
+      </SvgText>
+    </Svg>
+  );
+}
+
+const styles = StyleSheet.create({ container: { height: HEIGHT } });

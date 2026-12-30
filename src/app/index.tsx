@@ -1,110 +1,168 @@
 import { useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { LayoutAnimationConfig, ZoomIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { GoalSheet } from '@/components/goal-sheet';
+import { PressableScale } from '@/components/pressable-scale';
+import { ProgressRing } from '@/components/progress-ring';
 import { Screen } from '@/components/screen';
 import { WeekStrip } from '@/components/week-strip';
-import { capitalize, formatDate, formatMonth, toDateKey } from '@/lib/date';
-import { createThemedStyles, useColors } from '@/lib/theme';
+import { WeightSparkline } from '@/components/weight-sparkline';
+import { useToday } from '@/hooks/use-today';
+import { addDays, capitalize, formatDate, formatShortDate, formatWeekday, getWeek } from '@/lib/date';
+import { hapticSuccess, hapticTick } from '@/lib/haptics';
+import { colors } from '@/lib/theme';
+import { formatWeight } from '@/lib/weight';
 import { useSessions } from '@/stores/sessions';
+import { useSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
 
 export default function HomeScreen() {
-  const styles = useStyles();
-  const colors = useColors();
   const router = useRouter();
-  const today = toDateKey();
-  const currentMonth = today.slice(0, 7);
+  const today = useToday();
+  const week = getWeek(today);
+  const [isGoalOpen, setIsGoalOpen] = useState(false);
 
   const sessions = useSessions((state) => state.sessions);
   const setSession = useSessions((state) => state.setSession);
-  const weights = useWeights((state) => state.weights);
+  const removeSession = useSessions((state) => state.removeSession);
+  const weeklyGoal = useSettings((state) => state.weeklyGoal);
 
   const isDoneToday = sessions[today] === 'done';
+  const doneCount = week.filter((date) => sessions[date] === 'done').length;
 
-  const sessionDates = Object.keys(sessions).sort();
-  const nextDate = sessionDates.find((date) => date >= today && sessions[date] === 'planned');
-  const monthCount = sessionDates.filter(
-    (date) => date.startsWith(currentMonth) && sessions[date] === 'done'
-  ).length;
-
-  const lastWeightDate = Object.keys(weights).sort().at(-1);
+  function toggleToday() {
+    if (isDoneToday) {
+      hapticTick();
+      removeSession(today);
+    } else {
+      hapticSuccess();
+      setSession(today, 'done');
+    }
+  }
 
   return (
-    <Screen subtitle="Aujourd'hui" title={capitalize(formatDate(today))}>
-      {isDoneToday ? (
-        <View style={styles.doneBanner}>
-          <Text style={styles.doneText}>Séance faite aujourd'hui</Text>
-        </View>
-      ) : (
-        <Button
-          title="J'y suis allé aujourd'hui"
-          style={styles.mainButton}
-          onPress={() => setSession(today, 'done')}
-        />
-      )}
+    <>
+      <Screen subtitle={capitalize(formatDate(today))} title="Cette semaine">
+        <Card style={styles.weekCard}>
+          <PressableScale
+            accessibilityLabel={`${doneCount} sur ${weeklyGoal} séances. Modifier l'objectif`}
+            onPress={() => setIsGoalOpen(true)}>
+            <ProgressRing progress={doneCount / weeklyGoal}>
+              <LayoutAnimationConfig skipEntering>
+                <Animated.Text
+                  key={doneCount}
+                  entering={ZoomIn.springify().damping(14)}
+                  maxFontSizeMultiplier={1}
+                  style={styles.count}>
+                  {doneCount}
+                </Animated.Text>
+              </LayoutAnimationConfig>
+              <Text maxFontSizeMultiplier={1.2} style={styles.goal}>
+                sur {weeklyGoal} {weeklyGoal > 1 ? 'séances' : 'séance'}
+              </Text>
+            </ProgressRing>
+          </PressableScale>
 
-      <WeekStrip today={today} />
+          <WeekStrip week={week} today={today} />
 
-      <Card style={styles.nextCard} onPress={() => router.navigate('/gym')}>
-        <View style={styles.nextText}>
-          <Text style={styles.label}>Prochaine séance</Text>
-          <Text style={styles.nextDate}>
-            {!nextDate
-              ? 'Aucune séance prévue'
-              : nextDate === today
-                ? "Aujourd'hui"
-                : capitalize(formatDate(nextDate))}
-          </Text>
-        </View>
-        <SymbolView
-          name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-          size={20}
-          tintColor={colors.textSecondary}
-        />
-      </Card>
-
-      <View style={styles.row}>
-        <Card style={styles.stat} onPress={() => router.navigate('/gym')}>
-          <Text style={styles.label}>{monthCount > 1 ? 'Séances' : 'Séance'}</Text>
-          <Text style={styles.number}>{monthCount}</Text>
-          <Text style={styles.detail}>{formatMonth(currentMonth)}</Text>
+          <Button
+            title={isDoneToday ? 'Séance notée' : "J'y suis allé"}
+            variant={isDoneToday ? 'soft' : 'primary'}
+            hasCheck={isDoneToday}
+            onPress={toggleToday}
+          />
         </Card>
 
-        <Card style={styles.stat} onPress={() => router.navigate('/weight')}>
-          <Text style={styles.label}>Dernier poids</Text>
-          <Text style={styles.number} numberOfLines={1} adjustsFontSizeToFit>
-            {lastWeightDate ? weights[lastWeightDate].toLocaleString('fr-FR') : '–'}
-            {lastWeightDate && <Text style={styles.unit}> kg</Text>}
-          </Text>
-          <Text style={styles.detail}>{lastWeightDate ? formatDate(lastWeightDate) : 'À renseigner'}</Text>
-        </Card>
-      </View>
-    </Screen>
+        <View style={styles.row}>
+          <NextSessionCard today={today} onPress={() => router.navigate('/gym')} />
+          <WeightCard onPress={() => router.navigate('/weight')} />
+        </View>
+      </Screen>
+
+      <GoalSheet isOpen={isGoalOpen} onClose={() => setIsGoalOpen(false)} />
+    </>
   );
 }
 
-const useStyles = createThemedStyles((colors) =>
-  StyleSheet.create({
-    mainButton: { minHeight: 60, borderRadius: 16 },
-    doneBanner: {
-      minHeight: 60,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.accentSoft,
-    },
-    doneText: { fontSize: 16, fontWeight: '600', color: colors.text },
-    nextCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20 },
-    nextText: { flex: 1, gap: 4 },
-    nextDate: { fontSize: 22, fontWeight: '700', color: colors.text },
-    row: { flexDirection: 'row', gap: 16 },
-    stat: { flex: 1, padding: 20, gap: 8 },
-    label: { fontSize: 15, color: colors.textSecondary },
-    number: { fontSize: 44, lineHeight: 52, height: 52, fontWeight: '700', letterSpacing: -1, color: colors.text },
-    unit: { fontSize: 18, fontWeight: '600', letterSpacing: 0 },
-    detail: { fontSize: 14, color: colors.textSecondary },
-  })
-);
+function NextSessionCard({ today, onPress }: { today: string; onPress: () => void }) {
+  const sessions = useSessions((state) => state.sessions);
+  const nextDate = Object.keys(sessions)
+    .sort()
+    .find((date) => date >= today && sessions[date] === 'planned');
+
+  if (!nextDate) {
+    return <EmptyCard label="Prochaine séance" text="Rien de prévu" action="Prévoir" onPress={onPress} />;
+  }
+
+  const title =
+    nextDate === today
+      ? "Aujourd'hui"
+      : nextDate === addDays(today, 1)
+        ? 'Demain'
+        : capitalize(formatWeekday(nextDate));
+
+  return (
+    <Card style={styles.smallCard} onPress={onPress}>
+      <Text style={styles.label}>Prochaine séance</Text>
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+        {title}
+      </Text>
+      <Text style={styles.detail}>{formatShortDate(nextDate)}</Text>
+    </Card>
+  );
+}
+
+function WeightCard({ onPress }: { onPress: () => void }) {
+  const weights = useWeights((state) => state.weights);
+  const dates = Object.keys(weights).sort();
+  const lastDate = dates.at(-1);
+
+  if (!lastDate) {
+    return <EmptyCard label="Poids" text="Pas encore noté" action="Ajouter" onPress={onPress} />;
+  }
+
+  return (
+    <Card style={styles.smallCard} onPress={onPress}>
+      <Text style={styles.label}>Poids</Text>
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+        {formatWeight(weights[lastDate])}
+        <Text style={styles.unit}> kg</Text>
+      </Text>
+      {dates.length > 1 ? (
+        <WeightSparkline weights={weights} dates={dates.slice(-10)} />
+      ) : (
+        <Text style={styles.detail}>{formatShortDate(lastDate)}</Text>
+      )}
+    </Card>
+  );
+}
+
+type EmptyCardProps = { label: string; text: string; action: string; onPress: () => void };
+
+function EmptyCard({ label, text, action, onPress }: EmptyCardProps) {
+  return (
+    <Card style={styles.smallCard} onPress={onPress}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.emptyText}>{text}</Text>
+      <Text style={styles.action}>{action}</Text>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  weekCard: { alignItems: 'center', gap: 18, paddingTop: 24, paddingHorizontal: 14, paddingBottom: 16 },
+  count: { fontSize: 60, lineHeight: 66, fontWeight: '700', letterSpacing: -2, color: colors.text },
+  goal: { fontSize: 15, lineHeight: 20, color: colors.textSecondary },
+  row: { flexDirection: 'row', gap: 14 },
+  smallCard: { flex: 1, minHeight: 132, gap: 4 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },
+  value: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, color: colors.text },
+  unit: { fontSize: 16, fontWeight: '600', letterSpacing: 0 },
+  detail: { marginTop: 'auto', fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  emptyText: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.text },
+  action: { marginTop: 'auto', fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.accent },
+});

@@ -1,150 +1,154 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { WeightChart } from '@/components/weight-chart';
-import { capitalize, formatDate, formatShortDate, fromDateKey, toDateKey } from '@/lib/date';
-import { createThemedStyles, useColors } from '@/lib/theme';
+import { WeightSheet } from '@/components/weight-sheet';
+import { capitalize, formatDate } from '@/lib/date';
+import { colors } from '@/lib/theme';
+import { formatWeight } from '@/lib/weight';
 import { useWeights } from '@/stores/weights';
 
 export default function WeightScreen() {
-  const styles = useStyles();
-  const colors = useColors();
-  const [date, setDate] = useState(toDateKey());
-  const [input, setInput] = useState('');
-  const [showPicker, setShowPicker] = useState(false);
-
   const weights = useWeights((state) => state.weights);
-  const setWeight = useWeights((state) => state.setWeight);
-  const removeWeight = useWeights((state) => state.removeWeight);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [editedDate, setEditedDate] = useState<string>();
 
-  // De la pesée la plus récente à la plus ancienne
-  const dates = Object.keys(weights).sort().reverse();
-  const lastDate = dates.at(0);
+  const dates = Object.keys(weights).sort();
+  const lastDate = dates.at(-1);
 
-  // Accepte "75,4" et "75.4"
-  const kg = Number(input.replace(',', '.'));
-  const isValid = kg >= 20 && kg <= 400;
-
-  function save() {
-    setWeight(date, Math.round(kg * 10) / 10);
-    setInput('');
-    Keyboard.dismiss();
+  function openSheet(date?: string) {
+    setEditedDate(date);
+    setIsSheetOpen(true);
   }
 
   return (
-    <Screen title="Poids">
-      <Card style={styles.panel}>
-        {lastDate && (
-          <View style={styles.summary}>
-            <Text style={styles.number}>
-              {weights[lastDate].toLocaleString('fr-FR')}
-              <Text style={styles.unit}> kg</Text>
-            </Text>
-            <Text style={styles.detail}>{formatDate(lastDate)}</Text>
-          </View>
-        )}
-        <WeightChart weights={weights} />
-      </Card>
-
-      <Card style={styles.panel}>
-        <Text style={styles.title}>Ajouter un poids</Text>
-
-        <View style={styles.fields}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Date : ${formatDate(date)}`}
-            style={styles.field}
-            onPress={() => setShowPicker(!showPicker)}>
-            <Text style={styles.fieldText}>{capitalize(formatShortDate(date))}</Text>
-          </Pressable>
-
-          <TextInput
-            accessibilityLabel="Poids en kg"
-            style={[styles.field, styles.fieldText]}
-            value={input}
-            onChangeText={setInput}
-            placeholder="Poids en kg"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="decimal-pad"
-          />
-        </View>
-
-        {showPicker && (
-          <DateTimePicker
-            value={fromDateKey(date)}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            accentColor={colors.accent}
-            locale="fr-FR"
-            maximumDate={new Date()}
-            onValueChange={(_event, newDate) => {
-              setShowPicker(false);
-              setDate(toDateKey(newDate));
-            }}
-            onDismiss={() => setShowPicker(false)}
-          />
-        )}
-
-        <Button title="Enregistrer" disabled={!isValid} onPress={save} />
-      </Card>
-
-      <Text style={[styles.title, styles.historyTitle]}>Historique</Text>
-
-      <Card style={styles.list}>
-        {dates.length === 0 && <Text style={styles.empty}>Aucun poids enregistré</Text>}
-        {dates.map((item, i) => (
-          <View key={item} style={[styles.row, i > 0 && styles.separator]}>
-            <Text style={styles.rowDate}>{capitalize(formatDate(item))}</Text>
-            <Text style={styles.rowWeight}>{weights[item].toLocaleString('fr-FR')} kg</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Supprimer la pesée du ${formatDate(item)}`}
-              style={styles.remove}
-              onPress={() => removeWeight(item)}>
+    <>
+      <Screen
+        title="Poids"
+        action={
+          lastDate && (
+            <PressableScale accessibilityLabel="Ajouter un poids" style={styles.add} onPress={() => openSheet()}>
               <SymbolView
-                name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-                size={20}
-                tintColor={colors.danger}
+                name={{ ios: 'plus', android: 'add', web: 'add' }}
+                size={26}
+                tintColor={colors.onAccent}
               />
-            </Pressable>
-          </View>
-        ))}
-      </Card>
-    </Screen>
+            </PressableScale>
+          )
+        }>
+        {lastDate ? (
+          <>
+            <Card style={styles.summary}>
+              <Text style={styles.date}>{capitalize(formatDate(lastDate))}</Text>
+              <Text style={styles.number}>
+                {formatWeight(weights[lastDate])}
+                <Text style={styles.unit}> kg</Text>
+              </Text>
+              {dates.length > 1 ? (
+                <View style={styles.chart}>
+                  <WeightChart weights={weights} dates={dates} />
+                </View>
+              ) : (
+                <Text style={styles.hint}>Ta courbe apparaîtra ici dès ta deuxième pesée.</Text>
+              )}
+            </Card>
+
+            <Text style={styles.title} accessibilityRole="header">
+              Historique
+            </Text>
+            <Card style={styles.list}>
+              {[...dates].reverse().map((date, i) => (
+                <Pressable
+                  key={date}
+                  accessibilityRole="button"
+                  accessibilityHint="Modifier ou supprimer cette pesée"
+                  style={[styles.row, i > 0 && styles.separator]}
+                  onPress={() => openSheet(date)}>
+                  <Text style={styles.rowDate}>{capitalize(formatDate(date))}</Text>
+                  <Text style={styles.rowWeight}>{formatWeight(weights[date])} kg</Text>
+                  <SymbolView
+                    name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                    size={20}
+                    tintColor={colors.muted}
+                  />
+                </Pressable>
+              ))}
+            </Card>
+          </>
+        ) : (
+          <EmptyWeight onAdd={() => openSheet()} />
+        )}
+      </Screen>
+
+      <WeightSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} editedDate={editedDate} />
+    </>
   );
 }
 
-const useStyles = createThemedStyles((colors) =>
-  StyleSheet.create({
-    panel: { gap: 14 },
-    title: { fontSize: 17, fontWeight: '600', color: colors.text },
-    summary: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-    number: { fontSize: 40, fontWeight: '700', letterSpacing: -1, color: colors.text },
-    unit: { fontSize: 18, fontWeight: '600', letterSpacing: 0 },
-    detail: { flexShrink: 1, fontSize: 14, color: colors.textSecondary },
-    fields: { flexDirection: 'row', gap: 12 },
-    field: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 48,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      justifyContent: 'center',
-      backgroundColor: colors.background,
-    },
-    fieldText: { fontSize: 15, color: colors.text },
-    historyTitle: { marginHorizontal: 4, marginBottom: -6 },
-    list: { paddingVertical: 0, paddingRight: 4 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-    separator: { borderTopWidth: 1, borderTopColor: colors.border },
-    rowDate: { flex: 1, fontSize: 15, color: colors.text },
-    rowWeight: { fontSize: 15, fontWeight: '600', color: colors.text },
-    remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    empty: { fontSize: 15, paddingVertical: 14, color: colors.textSecondary },
-  })
-);
+function EmptyWeight({ onAdd }: { onAdd: () => void }) {
+  return (
+    <Card style={styles.emptyCard}>
+      <Svg width={200} height={84}>
+        <Path
+          d="M10 22L48 34L82 30L118 50L152 54L190 68"
+          fill="none"
+          stroke={colors.weightSoft}
+          strokeWidth={7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Circle cx={190} cy={68} r={8} fill={colors.weight} />
+      </Svg>
+      <Text style={styles.emptyTitle}>Note ton premier poids</Text>
+      <Text style={styles.emptyText}>Ta courbe apparaîtra ici dès ta deuxième pesée.</Text>
+      <Button title="Ajouter un poids" onPress={onAdd} />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  add: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  summary: { padding: 20 },
+  date: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },
+  number: { fontSize: 56, lineHeight: 66, fontWeight: '700', letterSpacing: -2, color: colors.text },
+  unit: { fontSize: 22, fontWeight: '600', letterSpacing: 0 },
+  chart: { marginTop: 14 },
+  hint: { marginTop: 8, fontSize: 15, lineHeight: 21, color: colors.textSecondary },
+  title: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    color: colors.text,
+    paddingHorizontal: 6,
+    paddingTop: 8,
+  },
+  list: { paddingVertical: 0, paddingLeft: 20, paddingRight: 14 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  separator: { borderTopWidth: 1, borderTopColor: colors.separator },
+  rowDate: { flex: 1, fontSize: 16, color: colors.text },
+  rowWeight: { fontSize: 16, fontWeight: '600', color: colors.text },
+  emptyCard: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 24, paddingBottom: 24 },
+  emptyTitle: { marginTop: 24, fontSize: 22, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
+  emptyText: {
+    marginTop: 8,
+    marginBottom: 24,
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: 'center',
+    color: colors.textSecondary,
+  },
+});

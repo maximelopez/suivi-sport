@@ -31,13 +31,20 @@ export function fromDateKey(dateKey: string): Date {
   return new Date(year, month - 1, day);
 }
 
-// Transforme "2026-12-29" en "mar. 29 déc."
+// Transforme "2026-12-29" en "29 déc."
 export function formatShortDate(dateKey: string): string {
-  return fromDateKey(dateKey).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return fromDateKey(dateKey).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+
+// Transforme "2026-12-29" en "mardi"
+export function formatWeekday(dateKey: string): string {
+  return fromDateKey(dateKey).toLocaleDateString('fr-FR', { weekday: 'long' });
+}
+
+// Décale une date d'un nombre de jours
+export function addDays(dateKey: string, days: number): string {
+  const date = fromDateKey(dateKey);
+  return toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
 }
 
 // Met la première lettre en majuscule
@@ -47,9 +54,6 @@ export function capitalize(text: string): string {
 
 // Les 7 jours de la semaine qui contient cette date, du lundi au dimanche
 export function getWeek(dateKey: string): string[] {
-  const date = fromDateKey(dateKey);
-  const daysSinceMonday = (date.getDay() + 6) % 7;
-  return Array.from({ length: 7 }, (_, i) =>
-    toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysSinceMonday + i))
-  );
+  const daysSinceMonday = (fromDateKey(dateKey).getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => addDays(dateKey, i - daysSinceMonday));
 }

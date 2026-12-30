@@ -1,40 +1,17 @@
-import { useColorScheme } from 'react-native';
-
-const light = {
-  background: '#F6F7F6',
+// Toutes les couleurs de l'app.
+// Indigo (accent) : ce qui se touche et les séances. Corail (weight) : les données de poids.
+export const colors = {
+  background: '#F2F2F5',
   card: '#FFFFFF',
-  text: '#141A16',
-  textSecondary: '#5B655E',
-  border: '#E3E7E4',
-  accent: '#15803D',
-  accentSoft: '#E3F4E9',
+  text: '#17171A',
+  textSecondary: '#62626B',
+  separator: '#E6E6EB',
+  muted: '#B4B4BD',
+  accent: '#4B4AD6',
+  accentBright: '#6B6AF5',
+  accentSoft: '#E8E8FD',
   onAccent: '#FFFFFF',
-  missed: '#87918A',
-  danger: '#B91C1C',
+  weight: '#FF4D67',
+  weightSoft: '#FFE6EA',
+  danger: '#C4122F',
 };
-
-export type Colors = typeof light;
-
-const dark: Colors = {
-  background: '#0F1210',
-  card: '#1A1F1C',
-  text: '#F1F4F2',
-  textSecondary: '#9BA69F',
-  border: '#2A312D',
-  accent: '#4ADE80',
-  accentSoft: '#1F4A31',
-  onAccent: '#0F1210',
-  missed: '#7C8780',
-  danger: '#F87171',
-};
-
-// Couleurs du mode clair ou sombre, selon le réglage du téléphone
-export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
-}
-
-// Prépare les styles des deux modes et renvoie un hook qui donne les bons
-export function createThemedStyles<T>(factory: (colors: Colors) => T) {
-  const styles = { light: factory(light), dark: factory(dark) };
-  return (): T => (useColorScheme() === 'dark' ? styles.dark : styles.light);
-}
