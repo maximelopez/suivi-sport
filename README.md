@@ -1,56 +1,95 @@
-# Welcome to your Expo app 👋
+# Séances
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile pour suivre ses séances de sport et son poids. Les données restent sur le téléphone : pas de compte, pas de serveur.
 
-## Get started
+« Séances » est un nom provisoire.
 
-1. Install dependencies
+![Les écrans Accueil, Salle et Poids, avec des données d'exemple](docs/apercu.png)
 
-   ```bash
-   npm install
-   ```
+## Fonctions
 
-2. Start the app
+- **Accueil** : anneau de la semaine, objectif réglable (1 à 7 séances), semaines réussies d'affilée, prochaine séance et dernier poids.
+- **Salle** : calendrier des séances faites, prévues et manquées, avec l'historique du mois.
+- **Poids** : ajout d'une pesée à n'importe quelle date passée, courbe d'évolution, modification et suppression.
 
-   ```bash
-   npx expo start
-   ```
+## Technologies
 
-In the output, you'll find options to open the app in a
+| Rôle | Outil |
+|---|---|
+| Base | Expo SDK 58, React Native, TypeScript |
+| Navigation | Expo Router |
+| Données | Zustand, enregistré avec AsyncStorage |
+| Animations | Reanimated |
+| Courbes et anneau | react-native-svg |
+| Calendrier | react-native-calendars |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Lancer le projet
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Il faut Node.js 22.13 ou plus, 24.3 ou plus, ou 26 et au-delà.
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scanne ensuite le QR code avec Expo Go. Le téléphone et l'ordinateur doivent être sur le même réseau Wi-Fi.
 
-### Other setup steps
+Vérifier les types :
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx tsc --noEmit
+```
 
-## Learn more
+Ajouter une bibliothèque, dans une version compatible avec Expo :
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx expo install nom-du-paquet
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Organisation du code
 
-## Join the community
+```
+src/
+  app/          Les écrans : index (Accueil), gym (Salle), weight (Poids)
+  components/   Les éléments d'interface
+  hooks/        useToday : la date du jour, toujours à jour
+  lib/          Dates, couleurs, vibrations, calculs
+  stores/       Les données : séances, poids, réglages
+```
 
-Join our community of developers creating universal apps.
+- Le code est en anglais, les textes affichés sont en français.
+- Toutes les couleurs sont dans `src/lib/theme.ts`. L'indigo sert aux actions et aux séances, le corail aux données de poids.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Données
+
+Trois stores sont enregistrés sur le téléphone. Les dates sont des clés au format `AAAA-MM-JJ`, à l'heure locale.
+
+| Store | Contenu |
+|---|---|
+| `sessions` | `{ "2026-12-29": "done" }`, ou `"planned"` pour une séance prévue |
+| `weights` | `{ "2026-12-29": 75.4 }`, en kilos |
+| `settings` | L'objectif par semaine et son historique |
+
+Une séance « manquée » n'est pas enregistrée : c'est une séance prévue dont la date est passée.
+
+**Désinstaller l'app efface toutes les données.** Il n'y a pas encore d'export.
+
+## Construire l'APK Android
+
+L'APK est construit par GitHub Actions, uniquement à la demande :
+
+1. Ouvrir l'onglet **Actions**, puis **APK Android**.
+2. Choisir **Run workflow** sur la branche `main`.
+3. Au bout d'environ 25 minutes, télécharger `suivi-sport.apk` dans la release **Version de test Android**.
+
+Pousser sur la branche `build-apk` lance aussi une construction. Chaque nouvel APK remplace le précédent, et s'installe par-dessus l'ancien sans perdre les données.
+
+Cet APK est une version de test, pour les téléphones Android 64 bits. Il est signé avec une clé de développement et ne convient pas au Play Store.
+
+## Idées pour la suite
+
+- Export et import des données
+- Rappels les jours de séance prévue
+- Mode sombre
+- Choix de la période sur la courbe de poids
+- Détail des exercices : séries, répétitions, charges
