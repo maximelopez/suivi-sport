@@ -18,14 +18,15 @@ const MAX = 400;
 type WeightSheetProps = {
   isOpen: boolean;
   onClose: () => void;
+  onDeleted: (date: string, kg: number) => void;
   // La pesée à modifier, ou rien pour en ajouter une
   editedDate?: string;
 };
 
-export function WeightSheet({ isOpen, onClose, editedDate }: WeightSheetProps) {
+export function WeightSheet({ isOpen, onClose, onDeleted, editedDate }: WeightSheetProps) {
   return (
     <Sheet isOpen={isOpen} onClose={onClose}>
-      <WeightForm editedDate={editedDate} onClose={onClose} />
+      <WeightForm editedDate={editedDate} onClose={onClose} onDeleted={onDeleted} />
     </Sheet>
   );
 }
@@ -35,7 +36,7 @@ function getInputWidth(text: string) {
   return Array.from(text).reduce((width, char) => width + (/\d/.test(char) ? 35 : 18), 6);
 }
 
-function WeightForm({ editedDate, onClose }: Omit<WeightSheetProps, 'isOpen'>) {
+function WeightForm({ editedDate, onClose, onDeleted }: Omit<WeightSheetProps, 'isOpen'>) {
   const weights = useWeights((state) => state.weights);
   const setWeight = useWeights((state) => state.setWeight);
   const removeWeight = useWeights((state) => state.removeWeight);
@@ -127,6 +128,7 @@ function WeightForm({ editedDate, onClose }: Omit<WeightSheetProps, 'isOpen'>) {
             title="Supprimer"
             color={colors.danger}
             onPress={() => {
+              onDeleted(editedDate, weights[editedDate]);
               removeWeight(editedDate);
               onClose();
             }}

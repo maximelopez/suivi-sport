@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, LayoutAnimationConfig, ZoomIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -14,6 +14,7 @@ import { WeightSparkline } from '@/components/weight-sparkline';
 import { useToday } from '@/hooks/use-today';
 import { addDays, capitalize, formatDate, formatShortDate, formatWeekday, getWeek } from '@/lib/date';
 import { hapticSuccess, hapticTick } from '@/lib/haptics';
+import { getWeekStreak } from '@/lib/streak';
 import { colors } from '@/lib/theme';
 import { formatWeight } from '@/lib/weight';
 import { useSessions } from '@/stores/sessions';
@@ -30,9 +31,13 @@ export default function HomeScreen() {
   const setSession = useSessions((state) => state.setSession);
   const removeSession = useSessions((state) => state.removeSession);
   const weeklyGoal = useSettings((state) => state.weeklyGoal);
+  const goalHistory = useSettings((state) => state.goalHistory);
+  const [celebration, setCelebration] = useState(0);
 
   const isDoneToday = sessions[today] === 'done';
   const doneCount = week.filter((date) => sessions[date] === 'done').length;
+  const isGoalReached = doneCount >= weeklyGoal;
+  const streak = getWeekStreak(sessions, goalHistory, weeklyGoal, today);
 
   function toggleToday() {
     if (isDoneToday) {
@@ -41,6 +46,7 @@ export default function HomeScreen() {
     } else {
       hapticSuccess();
       setSession(today, 'done');
+      if (doneCount + 1 === weeklyGoal) setCelebration(celebration + 1);
     }
   }
 
@@ -51,7 +57,7 @@ export default function HomeScreen() {
           <PressableScale
             accessibilityLabel={`${doneCount} sur ${weeklyGoal} séances. Modifier l'objectif`}
             onPress={() => setIsGoalOpen(true)}>
-            <ProgressRing progress={doneCount / weeklyGoal}>
+            <ProgressRing progress={doneCount / weeklyGoal} pulse={celebration}>
               <LayoutAnimationConfig skipEntering>
                 <Animated.Text
                   key={doneCount}
@@ -60,12 +66,22 @@ export default function HomeScreen() {
                   style={styles.count}>
                   {doneCount}
                 </Animated.Text>
+                <Animated.Text
+                  key={isGoalReached ? 'reached' : 'goal'}
+                  entering={FadeIn.delay(150)}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.goal, isGoalReached && styles.goalReached]}>
+                  {isGoalReached ? 'Objectif atteint' : `sur ${weeklyGoal} ${weeklyGoal > 1 ? 'séances' : 'séance'}`}
+                </Animated.Text>
               </LayoutAnimationConfig>
-              <Text maxFontSizeMultiplier={1.2} style={styles.goal}>
-                sur {weeklyGoal} {weeklyGoal > 1 ? 'séances' : 'séance'}
-              </Text>
             </ProgressRing>
           </PressableScale>
+
+          {streak >= 2 && (
+            <View style={styles.streak}>
+              <Text style={styles.streakText}>{streak} semaines de suite</Text>
+            </View>
+          )}
 
           <WeekStrip week={week} today={today} />
 
@@ -157,6 +173,14 @@ const styles = StyleSheet.create({
   weekCard: { alignItems: 'center', gap: 18, paddingTop: 24, paddingHorizontal: 14, paddingBottom: 16 },
   count: { fontSize: 60, lineHeight: 66, fontWeight: '700', letterSpacing: -2, color: colors.text },
   goal: { fontSize: 15, lineHeight: 20, color: colors.textSecondary },
+  goalReached: { fontWeight: '600', color: colors.accent },
+  streak: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: colors.accentSoft,
+  },
+  streakText: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: colors.accent },
   row: { flexDirection: 'row', gap: 14 },
   smallCard: { flex: 1, minHeight: 132, gap: 4 },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },

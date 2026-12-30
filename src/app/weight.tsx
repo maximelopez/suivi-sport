@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
+import { Snackbar } from '@/components/snackbar';
 import { WeightChart } from '@/components/weight-chart';
 import { WeightSheet } from '@/components/weight-sheet';
 import { capitalize, formatDate } from '@/lib/date';
@@ -16,13 +17,16 @@ import { useWeights } from '@/stores/weights';
 
 export default function WeightScreen() {
   const weights = useWeights((state) => state.weights);
+  const setWeight = useWeights((state) => state.setWeight);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editedDate, setEditedDate] = useState<string>();
+  const [deleted, setDeleted] = useState<{ date: string; kg: number }>();
 
   const dates = Object.keys(weights).sort();
   const lastDate = dates.at(-1);
 
   function openSheet(date?: string) {
+    setDeleted(undefined);
     setEditedDate(date);
     setIsSheetOpen(true);
   }
@@ -86,7 +90,24 @@ export default function WeightScreen() {
         )}
       </Screen>
 
-      <WeightSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} editedDate={editedDate} />
+      {deleted && (
+        <Snackbar
+          message="Pesée supprimée"
+          action="Annuler"
+          onAction={() => {
+            setWeight(deleted.date, deleted.kg);
+            setDeleted(undefined);
+          }}
+          onHide={() => setDeleted(undefined)}
+        />
+      )}
+
+      <WeightSheet
+        isOpen={isSheetOpen}
+        onClose={() => setIsSheetOpen(false)}
+        onDeleted={(date, kg) => setDeleted({ date, kg })}
+        editedDate={editedDate}
+      />
     </>
   );
 }
