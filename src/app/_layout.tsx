@@ -22,7 +22,7 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Accueil' }} />
         <Stack.Screen name="account" options={{ title: 'Compte' }} />
-        <Stack.Screen name="workouts" options={{ title: 'Mes séances', headerBackTitle: 'Salle' }} />
+        <Stack.Screen name="workouts" options={{ title: 'Mes séances', headerBackTitle: 'Calendrier' }} />
       </Stack>
     </>
   );

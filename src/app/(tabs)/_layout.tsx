@@ -19,12 +19,12 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="gym"
+          name="calendar"
           options={{
-            title: 'Salle',
+            title: 'Calendrier',
             tabBarIcon: ({ color, size }) => (
               <SymbolView
-                name={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
+                name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }}
                 size={size}
                 tintColor={color}
               />

@@ -4,13 +4,13 @@ Application mobile pour suivre ses séances de sport et son poids. Les données 
 
 « Séances » est un nom provisoire.
 
-![Les écrans Accueil, Salle et Poids, avec des données d'exemple](docs/apercu.png)
+![Les écrans Accueil, Calendrier et Poids, avec des données d'exemple](docs/apercu.png)
 
 ## Fonctions
 
 - **Accueil** : anneau de la semaine, objectif réglable (1 à 7 séances), semaines réussies d'affilée, prochaine séance et dernier poids.
-- **Salle** : calendrier des séances faites, prévues et manquées, avec l'historique du mois. Une vue Année montre le total et les 12 mois en un coup d'œil.
-- **Mes séances** : des séances personnalisées (« Séance 1 : pecs, triceps »), à choisir quand on note ou prévoit un jour, depuis l'Accueil ou Salle.
+- **Calendrier** : séances faites, prévues et manquées, avec l'historique du mois. Une vue Année montre le total et les 12 mois en un coup d'œil.
+- **Mes séances** : des séances personnalisées (« Séance 1 : pecs, triceps »), à choisir quand on note ou prévoit un jour, depuis l'Accueil ou le Calendrier.
 - **Poids** : ajout d'une pesée à n'importe quelle date passée, courbe d'évolution, modification et suppression.
 - **Compte** (facultatif) : connexion par code reçu par e-mail, sauvegarde et synchronisation entre appareils.
 
@@ -53,7 +53,7 @@ npx expo install nom-du-paquet
 
 ```
 src/
-  app/          Les écrans : (tabs)/index (Accueil), gym (Salle), weight (Poids), workouts (Mes séances) et account (Compte)
+  app/          Les écrans : (tabs)/index (Accueil), calendar (Calendrier), weight (Poids), workouts (Mes séances) et account (Compte)
   components/   Les éléments d'interface
   hooks/        useToday (date du jour), useAutoSync (synchronisation automatique)
   lib/          Dates, couleurs, vibrations, calculs, Appwrite

@@ -26,7 +26,7 @@ const VIEWS: { value: CalendarView; label: string }[] = [
   { value: 'year', label: 'Année' },
 ];
 
-export default function GymScreen() {
+export default function CalendarScreen() {
   const router = useRouter();
   const today = useToday();
   const [view, setView] = useState<CalendarView>('month');
@@ -51,7 +51,7 @@ export default function GymScreen() {
 
   return (
     <Screen
-      title="Salle"
+      title="Calendrier"
       action={
         <PressableScale style={styles.workouts} onPress={() => router.navigate('/workouts')}>
           <Text style={styles.workoutsText}>Mes séances</Text>

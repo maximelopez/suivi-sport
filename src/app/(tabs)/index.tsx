@@ -99,7 +99,7 @@ export default function HomeScreen() {
         </Card>
 
         <View style={styles.row}>
-          <NextSessionCard today={today} onPress={() => router.navigate('/gym')} />
+          <NextSessionCard today={today} onPress={() => router.navigate('/calendar')} />
           <WeightCard onPress={() => router.navigate('/weight')} />
         </View>
       </Screen>

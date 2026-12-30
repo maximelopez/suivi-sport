@@ -21,7 +21,7 @@ export function Screen({ title, subtitle, action, children }: ScreenProps) {
       <View style={styles.header}>
         <View style={styles.titles}>
           {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
             {title}
           </Text>
         </View>
