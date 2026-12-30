@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Calendar } from 'react-native-calendars';
+import { StyleSheet, Text, View } from 'react-native';
 
-import '@/lib/calendar-locale';
-import { formatDate, formatMonth, toDateKey } from '@/lib/date';
-import { useSessions, type SessionStatus } from '@/stores/sessions';
-
-const COLORS = { done: '#16a34a', planned: '#2563eb', missed: '#dc2626' };
-
-function getColor(date: string, status: SessionStatus, today: string) {
-  if (status === 'done') return COLORS.done;
-  return date < today ? COLORS.missed : COLORS.planned;
-}
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Screen } from '@/components/screen';
+import { SessionCalendar } from '@/components/session-calendar';
+import { capitalize, formatDate, toDateKey } from '@/lib/date';
+import { createThemedStyles } from '@/lib/theme';
+import { useSessions } from '@/stores/sessions';
 
 export default function GymScreen() {
+  const styles = useStyles();
   const today = toDateKey();
   const [selectedDate, setSelectedDate] = useState(today);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
@@ -30,73 +27,76 @@ export default function GymScreen() {
     .sort()
     .reverse();
 
-  const markedDates: Record<string, object> = {};
-  for (const [date, status] of Object.entries(sessions)) {
-    markedDates[date] = {
-      customStyles: {
-        container: { backgroundColor: getColor(date, status, today) },
-        text: { color: '#ffffff' },
-      },
-    };
-  }
-
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Calendar
-        firstDay={1}
-        markingType="custom"
-        markedDates={markedDates}
-        onDayPress={(day) => setSelectedDate(day.dateString)}
-        onMonthChange={(month) => setVisibleMonth(month.dateString.slice(0, 7))}
+    <Screen title="Salle">
+      <SessionCalendar
+        selectedDate={selectedDate}
+        visibleMonth={visibleMonth}
+        onSelectDate={setSelectedDate}
+        onChangeMonth={setVisibleMonth}
       />
 
-      <View style={styles.panel}>
-        <Text style={styles.title}>{formatDate(selectedDate)}</Text>
+      <Card style={styles.panel}>
+        <Text style={styles.title}>{capitalize(formatDate(selectedDate))}</Text>
+        <View style={styles.actions}>
+          {selectedDate <= today && selectedStatus !== 'done' && (
+            <Button title="J'y suis allé" style={styles.action} onPress={() => setSession(selectedDate, 'done')} />
+          )}
+          {selectedDate >= today && !selectedStatus && (
+            <Button
+              title="Prévoir"
+              variant="outline"
+              style={styles.action}
+              onPress={() => setSession(selectedDate, 'planned')}
+            />
+          )}
+          {selectedStatus && (
+            <Button
+              title="Supprimer"
+              variant="danger"
+              style={styles.action}
+              onPress={() => removeSession(selectedDate)}
+            />
+          )}
+        </View>
+      </Card>
 
-        {selectedDate <= today && selectedStatus !== 'done' && (
-          <Pressable
-            style={[styles.button, { backgroundColor: COLORS.done }]}
-            onPress={() => setSession(selectedDate, 'done')}>
-            <Text style={styles.buttonText}>J'y suis allé</Text>
-          </Pressable>
-        )}
-
-        {selectedDate >= today && !selectedStatus && (
-          <Pressable
-            style={[styles.button, { backgroundColor: COLORS.planned }]}
-            onPress={() => setSession(selectedDate, 'planned')}>
-            <Text style={styles.buttonText}>Prévoir une séance</Text>
-          </Pressable>
-        )}
-
-        {selectedStatus && (
-          <Pressable style={styles.button} onPress={() => removeSession(selectedDate)}>
-            <Text style={styles.removeText}>Supprimer la séance</Text>
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.panel}>
-        <Text style={styles.title}>Historique : {formatMonth(visibleMonth)}</Text>
-        <Text>
+      <View style={styles.historyHeader}>
+        <Text style={styles.title}>Historique</Text>
+        <Text style={styles.count}>
           {doneDates.length} {doneDates.length > 1 ? 'séances faites' : 'séance faite'}
         </Text>
-        {doneDates.map((date) => (
-          <Text key={date} style={styles.historyRow}>
-            {formatDate(date)}
+      </View>
+
+      <Card style={styles.list}>
+        {doneDates.length === 0 && <Text style={styles.empty}>Aucune séance faite ce mois-ci</Text>}
+        {doneDates.map((date, i) => (
+          <Text key={date} style={[styles.item, i > 0 && styles.separator]}>
+            {capitalize(formatDate(date))}
           </Text>
         ))}
-      </View>
-    </ScrollView>
+      </Card>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16, gap: 16 },
-  panel: { gap: 12 },
-  title: { fontSize: 18, fontWeight: '600' },
-  button: { padding: 14, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-  historyRow: { paddingVertical: 8 },
-  removeText: { color: COLORS.missed, fontWeight: '600' },
-});
+const useStyles = createThemedStyles((colors) =>
+  StyleSheet.create({
+    panel: { gap: 14 },
+    title: { fontSize: 17, fontWeight: '600', color: colors.text },
+    actions: { flexDirection: 'row', gap: 12 },
+    action: { flex: 1 },
+    historyHeader: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      marginHorizontal: 4,
+      marginBottom: -6,
+    },
+    count: { fontSize: 14, color: colors.textSecondary },
+    list: { paddingVertical: 0 },
+    item: { fontSize: 15, paddingVertical: 14, color: colors.text },
+    separator: { borderTopWidth: 1, borderTopColor: colors.border },
+    empty: { fontSize: 15, paddingVertical: 14, color: colors.textSecondary },
+  })
+);

@@ -30,3 +30,26 @@ export function fromDateKey(dateKey: string): Date {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Date(year, month - 1, day);
 }
+
+// Transforme "2026-12-29" en "mar. 29 déc."
+export function formatShortDate(dateKey: string): string {
+  return fromDateKey(dateKey).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+// Met la première lettre en majuscule
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// Les 7 jours de la semaine qui contient cette date, du lundi au dimanche
+export function getWeek(dateKey: string): string[] {
+  const date = fromDateKey(dateKey);
+  const daysSinceMonday = (date.getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) =>
+    toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysSinceMonday + i))
+  );
+}

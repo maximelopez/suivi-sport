@@ -1,12 +1,19 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Screen } from '@/components/screen';
 import { WeightChart } from '@/components/weight-chart';
-import { formatDate, fromDateKey, toDateKey } from '@/lib/date';
+import { capitalize, formatDate, formatShortDate, fromDateKey, toDateKey } from '@/lib/date';
+import { createThemedStyles, useColors } from '@/lib/theme';
 import { useWeights } from '@/stores/weights';
 
 export default function WeightScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [date, setDate] = useState(toDateKey());
   const [input, setInput] = useState('');
   const [showPicker, setShowPicker] = useState(false);
@@ -17,6 +24,7 @@ export default function WeightScreen() {
 
   // De la pesée la plus récente à la plus ancienne
   const dates = Object.keys(weights).sort().reverse();
+  const lastDate = dates.at(0);
 
   // Accepte "75,4" et "75.4"
   const kg = Number(input.replace(',', '.'));
@@ -29,19 +37,49 @@ export default function WeightScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.panel}>
+    <Screen title="Poids">
+      <Card style={styles.panel}>
+        {lastDate && (
+          <View style={styles.summary}>
+            <Text style={styles.number}>
+              {weights[lastDate].toLocaleString('fr-FR')}
+              <Text style={styles.unit}> kg</Text>
+            </Text>
+            <Text style={styles.detail}>{formatDate(lastDate)}</Text>
+          </View>
+        )}
+        <WeightChart weights={weights} />
+      </Card>
+
+      <Card style={styles.panel}>
         <Text style={styles.title}>Ajouter un poids</Text>
 
-        <Pressable style={styles.field} onPress={() => setShowPicker(!showPicker)}>
-          <Text>{formatDate(date)}</Text>
-        </Pressable>
+        <View style={styles.fields}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Date : ${formatDate(date)}`}
+            style={styles.field}
+            onPress={() => setShowPicker(!showPicker)}>
+            <Text style={styles.fieldText}>{capitalize(formatShortDate(date))}</Text>
+          </Pressable>
+
+          <TextInput
+            accessibilityLabel="Poids en kg"
+            style={[styles.field, styles.fieldText]}
+            value={input}
+            onChangeText={setInput}
+            placeholder="Poids en kg"
+            placeholderTextColor={colors.textSecondary}
+            keyboardType="decimal-pad"
+          />
+        </View>
 
         {showPicker && (
           <DateTimePicker
             value={fromDateKey(date)}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
+            accentColor={colors.accent}
             locale="fr-FR"
             maximumDate={new Date()}
             onValueChange={(_event, newDate) => {
@@ -52,55 +90,61 @@ export default function WeightScreen() {
           />
         )}
 
-        <TextInput
-          style={styles.field}
-          value={input}
-          onChangeText={setInput}
-          placeholder="Poids en kg, ex. 75,4"
-          placeholderTextColor="#6b7280"
-          keyboardType="decimal-pad"
-        />
+        <Button title="Enregistrer" disabled={!isValid} onPress={save} />
+      </Card>
 
-        <Pressable
-          style={[styles.button, !isValid && styles.disabled]}
-          disabled={!isValid}
-          onPress={save}>
-          <Text style={styles.buttonText}>Enregistrer</Text>
-        </Pressable>
-      </View>
+      <Text style={[styles.title, styles.historyTitle]}>Historique</Text>
 
-      <View style={styles.panel}>
-        <Text style={styles.title}>Évolution</Text>
-        <WeightChart weights={weights} />
-      </View>
-
-      <View style={styles.panel}>
-        <Text style={styles.title}>Historique</Text>
-        {dates.length === 0 && <Text>Aucun poids enregistré</Text>}
-        {dates.map((item) => (
-          <View key={item} style={styles.row}>
-            <Text style={styles.rowDate}>{formatDate(item)}</Text>
+      <Card style={styles.list}>
+        {dates.length === 0 && <Text style={styles.empty}>Aucun poids enregistré</Text>}
+        {dates.map((item, i) => (
+          <View key={item} style={[styles.row, i > 0 && styles.separator]}>
+            <Text style={styles.rowDate}>{capitalize(formatDate(item))}</Text>
             <Text style={styles.rowWeight}>{weights[item].toLocaleString('fr-FR')} kg</Text>
-            <Pressable hitSlop={12} onPress={() => removeWeight(item)}>
-              <Text style={styles.removeText}>Supprimer</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Supprimer la pesée du ${formatDate(item)}`}
+              style={styles.remove}
+              onPress={() => removeWeight(item)}>
+              <SymbolView
+                name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                size={20}
+                tintColor={colors.danger}
+              />
             </Pressable>
           </View>
         ))}
-      </View>
-    </ScrollView>
+      </Card>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16, gap: 24 },
-  panel: { gap: 12 },
-  title: { fontSize: 18, fontWeight: '600' },
-  field: { padding: 14, borderRadius: 10, borderWidth: 1, borderColor: '#d1d5db', backgroundColor: '#ffffff' },
-  button: { padding: 14, borderRadius: 10, alignItems: 'center', backgroundColor: '#2563eb' },
-  disabled: { opacity: 0.4 },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  rowDate: { flex: 1 },
-  rowWeight: { fontWeight: '600' },
-  removeText: { color: '#dc2626' },
-});
+const useStyles = createThemedStyles((colors) =>
+  StyleSheet.create({
+    panel: { gap: 14 },
+    title: { fontSize: 17, fontWeight: '600', color: colors.text },
+    summary: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+    number: { fontSize: 40, fontWeight: '700', letterSpacing: -1, color: colors.text },
+    unit: { fontSize: 18, fontWeight: '600', letterSpacing: 0 },
+    detail: { flexShrink: 1, fontSize: 14, color: colors.textSecondary },
+    fields: { flexDirection: 'row', gap: 12 },
+    field: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 48,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      justifyContent: 'center',
+      backgroundColor: colors.background,
+    },
+    fieldText: { fontSize: 15, color: colors.text },
+    historyTitle: { marginHorizontal: 4, marginBottom: -6 },
+    list: { paddingVertical: 0, paddingRight: 4 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+    separator: { borderTopWidth: 1, borderTopColor: colors.border },
+    rowDate: { flex: 1, fontSize: 15, color: colors.text },
+    rowWeight: { fontSize: 15, fontWeight: '600', color: colors.text },
+    remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    empty: { fontSize: 15, paddingVertical: 14, color: colors.textSecondary },
+  })
+);

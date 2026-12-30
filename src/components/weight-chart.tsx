@@ -2,9 +2,10 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 
 import { fromDateKey } from '@/lib/date';
+import { createThemedStyles, useColors } from '@/lib/theme';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const Y_AXIS_WIDTH = 40;
+const Y_AXIS_WIDTH = 32;
 const EDGE = 12;
 
 function formatShort(dateKey: string) {
@@ -16,15 +17,17 @@ function formatShort(dateKey: string) {
 }
 
 export function WeightChart({ weights }: { weights: Record<string, number> }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { width } = useWindowDimensions();
   const dates = Object.keys(weights).sort();
 
   if (dates.length < 2) {
-    return <Text>Ajoute au moins deux pesées pour voir la courbe.</Text>;
+    return <Text style={styles.empty}>Ajoute au moins deux pesées pour voir la courbe.</Text>;
   }
 
-  // Largeur disponible : écran moins les marges (2 x 16) et l'axe vertical
-  const plotWidth = width - 32 - Y_AXIS_WIDTH - EDGE * 2;
+  // Largeur disponible : écran moins les marges de l'écran et de la carte (4 x 16) et l'axe vertical
+  const plotWidth = width - 64 - Y_AXIS_WIDTH - EDGE * 2;
 
   // L'espace entre deux points dépend du nombre de jours qui les sépare
   const days = dates.map((date) => Math.round(fromDateKey(date).getTime() / DAY_MS));
@@ -35,10 +38,10 @@ export function WeightChart({ weights }: { weights: Record<string, number> }) {
     spacing: i < days.length - 1 ? ((days[i + 1] - days[i]) / totalDays) * plotWidth : 0,
   }));
 
-  // L'axe vertical démarre juste sous le poids le plus bas
+  // L'axe vertical démarre au kilo juste en dessous du poids le plus bas
   const values = Object.values(weights);
-  const min = Math.floor(Math.min(...values)) - 1;
-  const range = Math.ceil((Math.max(...values) + 1 - min) / 4) * 4;
+  const min = Math.floor(Math.min(...values));
+  const range = Math.max(4, Math.ceil((Math.max(...values) - min) / 4) * 4);
 
   return (
     <View>
@@ -49,16 +52,19 @@ export function WeightChart({ weights }: { weights: Record<string, number> }) {
         initialSpacing={EDGE}
         endSpacing={EDGE}
         disableScroll
+        rulesLength={plotWidth + EDGE * 2}
+        xAxisLength={plotWidth + EDGE * 2}
         yAxisOffset={min}
         maxValue={range}
         noOfSections={4}
         yAxisLabelWidth={Y_AXIS_WIDTH}
         yAxisThickness={0}
-        xAxisColor="#d1d5db"
-        rulesColor="#e5e7eb"
-        color="#2563eb"
+        yAxisTextStyle={styles.label}
+        xAxisColor={colors.border}
+        rulesColor={colors.border}
+        color={colors.accent}
         thickness={2}
-        dataPointsColor="#2563eb"
+        dataPointsColor={colors.accent}
         dataPointsRadius={3}
       />
       <View style={styles.labels}>
@@ -69,7 +75,10 @@ export function WeightChart({ weights }: { weights: Record<string, number> }) {
   );
 }
 
-const styles = StyleSheet.create({
-  labels: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: Y_AXIS_WIDTH },
-  label: { fontSize: 12, color: '#6b7280' },
-});
+const useStyles = createThemedStyles((colors) =>
+  StyleSheet.create({
+    labels: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: Y_AXIS_WIDTH },
+    label: { fontSize: 12, color: colors.textSecondary },
+    empty: { fontSize: 15, color: colors.textSecondary },
+  })
+);
