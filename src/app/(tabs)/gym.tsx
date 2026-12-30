@@ -4,7 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
+import { SegmentedControl } from '@/components/segmented-control';
 import { SessionCalendar } from '@/components/session-calendar';
+import { YearView } from '@/components/year-view';
 import { useToday } from '@/hooks/use-today';
 import { capitalize, formatDate } from '@/lib/date';
 import { hapticSuccess, hapticTick } from '@/lib/haptics';
@@ -12,12 +14,26 @@ import { getDisplayStatus, STATUS_LABELS } from '@/lib/session-status';
 import { colors } from '@/lib/theme';
 import { useSessions } from '@/stores/sessions';
 
+type CalendarView = 'month' | 'year';
+
+const VIEWS: { value: CalendarView; label: string }[] = [
+  { value: 'month', label: 'Mois' },
+  { value: 'year', label: 'Année' },
+];
+
 export default function GymScreen() {
   const today = useToday();
+  const [view, setView] = useState<CalendarView>('month');
   const [selectedDate, setSelectedDate] = useState(today);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
 
   const sessions = useSessions((state) => state.sessions);
+
+  function openMonth(month: string) {
+    setVisibleMonth(month);
+    setSelectedDate(today.startsWith(month) ? today : `${month}-01`);
+    setView('month');
+  }
 
   // Séances faites du mois affiché, de la plus récente à la plus ancienne
   const doneDates = Object.keys(sessions)
@@ -27,37 +43,45 @@ export default function GymScreen() {
 
   return (
     <Screen title="Salle">
-      <SessionCalendar
-        selectedDate={selectedDate}
-        visibleMonth={visibleMonth}
-        onSelectDate={(date) => {
-          hapticTick();
-          setSelectedDate(date);
-        }}
-        onChangeMonth={setVisibleMonth}
-      />
+      <SegmentedControl options={VIEWS} value={view} onChange={setView} />
 
-      <DayCard date={selectedDate} today={today} />
+      {view === 'year' ? (
+        <YearView today={today} onOpenMonth={openMonth} />
+      ) : (
+        <>
+          <SessionCalendar
+            selectedDate={selectedDate}
+            visibleMonth={visibleMonth}
+            onSelectDate={(date) => {
+              hapticTick();
+              setSelectedDate(date);
+            }}
+            onChangeMonth={setVisibleMonth}
+          />
 
-      <View style={styles.historyHeader}>
-        <Text style={styles.title} accessibilityRole="header">
-          Historique
-        </Text>
-        {doneDates.length > 0 && (
-          <Text style={styles.count}>
-            {doneDates.length} {doneDates.length > 1 ? 'séances' : 'séance'} ce mois
-          </Text>
-        )}
-      </View>
+          <DayCard date={selectedDate} today={today} />
 
-      <Card style={styles.list}>
-        {doneDates.length === 0 && <Text style={styles.empty}>Aucune séance faite ce mois</Text>}
-        {doneDates.map((date, i) => (
-          <Text key={date} style={[styles.item, i > 0 && styles.separator]}>
-            {capitalize(formatDate(date))}
-          </Text>
-        ))}
-      </Card>
+          <View style={styles.historyHeader}>
+            <Text style={styles.title} accessibilityRole="header">
+              Historique
+            </Text>
+            {doneDates.length > 0 && (
+              <Text style={styles.count}>
+                {doneDates.length} {doneDates.length > 1 ? 'séances' : 'séance'} ce mois
+              </Text>
+            )}
+          </View>
+
+          <Card style={styles.list}>
+            {doneDates.length === 0 && <Text style={styles.empty}>Aucune séance faite ce mois</Text>}
+            {doneDates.map((date, i) => (
+              <Text key={date} style={[styles.item, i > 0 && styles.separator]}>
+                {capitalize(formatDate(date))}
+              </Text>
+            ))}
+          </Card>
+        </>
+      )}
     </Screen>
   );
 }

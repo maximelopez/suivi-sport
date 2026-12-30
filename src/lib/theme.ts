@@ -7,6 +7,8 @@ export const colors = {
   textSecondary: '#62626B',
   separator: '#E6E6EB',
   muted: '#B4B4BD',
+  track: '#E3E3E9',
+  emptyDay: '#DEDEE5',
   accent: '#4B4AD6',
   accentBright: '#6B6AF5',
   accentSoft: '#E8E8FD',
