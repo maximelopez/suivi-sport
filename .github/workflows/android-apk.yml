@@ -1,11 +1,10 @@
 # Construit une version de test Android (APK) et la dépose dans les Releases du repo.
-# Se lance à chaque modification de main, ou à la main depuis l'onglet Actions.
+# Ne se lance qu'à la demande : depuis l'onglet Actions, ou en poussant sur la branche build-apk.
 name: APK Android
 
 on:
   push:
-    branches: [main]
-    paths-ignore: ['**.md', 'LICENSE']
+    branches: [build-apk]
   workflow_dispatch:
 
 permissions:
