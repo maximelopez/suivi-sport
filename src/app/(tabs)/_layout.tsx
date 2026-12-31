@@ -32,6 +32,19 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
+          name="workouts"
+          options={{
+            title: 'Séances',
+            tabBarIcon: ({ color, size }) => (
+              <SymbolView
+                name={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
+                size={size}
+                tintColor={color}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="weight"
           options={{
             title: 'Poids',

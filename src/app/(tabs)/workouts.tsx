@@ -1,10 +1,10 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Screen } from '@/components/screen';
 import { WorkoutSheet } from '@/components/workout-sheet';
 import { useToday } from '@/hooks/use-today';
 import { formatDate } from '@/lib/date';
@@ -14,7 +14,6 @@ import { useSessions } from '@/stores/sessions';
 import { useWorkouts } from '@/stores/workouts';
 
 export default function WorkoutsScreen() {
-  const insets = useSafeAreaInsets();
   const today = useToday();
   const workouts = useWorkouts((state) => state.workouts);
   const sessions = useSessions((state) => state.sessions);
@@ -41,7 +40,7 @@ export default function WorkoutsScreen() {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
+      <Screen title="Séances">
         {ids.length === 0 && (
           <Card style={styles.empty}>
             <Text style={styles.name}>Crée tes séances</Text>
@@ -67,7 +66,7 @@ export default function WorkoutsScreen() {
         ))}
 
         <Button title="Nouvelle séance" onPress={() => openSheet()} />
-      </ScrollView>
+      </Screen>
 
       <WorkoutSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} editedId={editedId} />
     </>
@@ -75,7 +74,6 @@ export default function WorkoutsScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: 16, gap: 14 },
   empty: { padding: 20, gap: 6 },
   emptyText: { fontSize: 16, lineHeight: 23, color: colors.textSecondary },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20 },

@@ -1,10 +1,8 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
-import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SessionCalendar } from '@/components/session-calendar';
@@ -27,7 +25,6 @@ const VIEWS: { value: CalendarView; label: string }[] = [
 ];
 
 export default function CalendarScreen() {
-  const router = useRouter();
   const today = useToday();
   const [view, setView] = useState<CalendarView>('month');
   const [selectedDate, setSelectedDate] = useState(today);
@@ -50,13 +47,7 @@ export default function CalendarScreen() {
     .reverse();
 
   return (
-    <Screen
-      title="Calendrier"
-      action={
-        <PressableScale style={styles.workouts} onPress={() => router.navigate('/workouts')}>
-          <Text style={styles.workoutsText}>Mes séances</Text>
-        </PressableScale>
-      }>
+    <Screen title="Calendrier">
       <SegmentedControl options={VIEWS} value={view} onChange={setView} />
 
       {view === 'year' ? (
@@ -153,14 +144,6 @@ function DayCard({ date, today }: { date: string; today: string }) {
 }
 
 const styles = StyleSheet.create({
-  workouts: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 22,
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
-  workoutsText: { fontSize: 15, fontWeight: '600', color: colors.accent },
   panel: { gap: 14, paddingHorizontal: 16, paddingBottom: 16 },
   panelText: { paddingHorizontal: 4 },
   title: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3, color: colors.text },

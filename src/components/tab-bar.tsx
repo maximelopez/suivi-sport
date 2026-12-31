@@ -47,9 +47,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 }
 
 const styles = StyleSheet.create({
-  container: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  container: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 12 },
   bar: {
-    width: 280,
+    width: '100%',
+    maxWidth: 352,
     height: HEIGHT,
     padding: 6,
     borderRadius: HEIGHT / 2,
