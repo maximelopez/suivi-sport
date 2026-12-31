@@ -1,11 +1,12 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/lib/theme';
 
 const HEIGHT = 64;
-const MARGIN = 14;
+// Sur Android, la barre est plus près des boutons du téléphone pour laisser plus de place au contenu
+const MARGIN = Platform.OS === 'android' ? 8 : 14;
 
 // Place à laisser en bas des écrans pour que la barre ne cache rien
 export const TAB_BAR_SPACE = HEIGHT + MARGIN + 24;
@@ -47,10 +48,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 }
 
 const styles = StyleSheet.create({
-  container: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 12 },
+  container: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16 },
   bar: {
     width: '100%',
-    maxWidth: 352,
+    maxWidth: 480,
     height: HEIGHT,
     padding: 6,
     borderRadius: HEIGHT / 2,
