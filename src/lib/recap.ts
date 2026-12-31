@@ -47,8 +47,12 @@ export function getMonthRecap(month: string, data: RecapData): MonthRecap {
   let total = 0;
   for (let sunday = getWeek(start)[6]; sunday <= end && sunday < today; sunday = addDays(sunday, 7)) {
     if (!firstDone || sunday < firstDone) continue;
+    const monday = getWeek(sunday)[0];
+    const isSuccessful = isWeekSuccessful(monday, sessions, goalHistory, weeklyGoal);
+    // Semaine commencée en cours de route : elle compte si elle est réussie, mais ne pénalise pas
+    if (monday < firstDone && !isSuccessful) continue;
     total += 1;
-    if (isWeekSuccessful(getWeek(sunday)[0], sessions, goalHistory, weeklyGoal)) successful += 1;
+    if (isSuccessful) successful += 1;
   }
 
   const averageStart = firstDone > start ? firstDone : start;

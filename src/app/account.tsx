@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
@@ -14,6 +15,8 @@ import { useAccount } from '@/stores/account';
 
 const RESEND_DELAY = 30_000;
 const CODE_LENGTH = 6;
+// Barre du haut fournie par le système
+const HEADER_HEIGHT = Platform.OS === 'ios' ? 44 : 56;
 
 const ERRORS: Record<AppwriteError, string> = {
   network: 'Pas de connexion à internet.',
@@ -30,9 +33,13 @@ export default function AccountScreen() {
   const user = useAccount((state) => state.user);
   const pendingLogin = useAccount((state) => state.pendingLogin);
   const conflictUser = useAccount((state) => state.conflictUser);
+  const insets = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={insets.top + HEADER_HEIGHT}
+      style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {user ? (
           <SignedIn email={user.email} />

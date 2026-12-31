@@ -31,6 +31,16 @@ export default function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
 
+  // L'app est restée ouverte jusqu'au lendemain : le jour choisi suit, pour ne pas noter la veille par erreur
+  const [lastToday, setLastToday] = useState(today);
+  if (today !== lastToday) {
+    setLastToday(today);
+    if (selectedDate === lastToday) {
+      setSelectedDate(today);
+      setVisibleMonth(today.slice(0, 7));
+    }
+  }
+
   const sessions = useSessions((state) => state.sessions);
   const workoutIds = useSessions((state) => state.workoutIds);
   const workouts = useWorkouts((state) => state.workouts);
@@ -52,10 +62,11 @@ export default function CalendarScreen() {
       <SegmentedControl options={VIEWS} value={view} onChange={setView} />
 
       {view === 'year' ? (
-        <YearView today={today} onOpenMonth={openMonth} />
+        <YearView key={today.slice(0, 4)} today={today} onOpenMonth={openMonth} />
       ) : (
         <>
           <SessionCalendar
+            key={today}
             selectedDate={selectedDate}
             visibleMonth={visibleMonth}
             onSelectDate={(date) => {

@@ -1,5 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +31,7 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
   const drag = useSharedValue(0);
   // Suit la hauteur du contenu en douceur quand il change. 0 : pas encore mesurée.
   const contentHeight = useSharedValue(0);
+  const isKeyboardOpen = useIsKeyboardOpen();
 
   // Reste affiché le temps de l'animation de fermeture
   const [isMounted, setIsMounted] = useState(isOpen);
@@ -74,19 +84,26 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable accessibilityLabel="Fermer" style={styles.fill} onPress={onClose} />
         </Animated.View>
-        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.container}>
-          <Animated.View style={[styles.panel, { paddingBottom: insets.bottom + 20 }, panelStyle]}>
+        <KeyboardAvoidingView
+          behavior="padding"
+          pointerEvents="box-none"
+          style={[styles.container, { marginTop: insets.top + 8 }]}>
+          <Animated.View
+            style={[styles.panel, { paddingBottom: isKeyboardOpen ? 12 : insets.bottom + 20 }, panelStyle]}>
             <View style={styles.handle} />
             <Animated.View style={[styles.clip, contentStyle]}>
-              <View
-                style={styles.content}
-                onLayout={(event) => {
-                  const newHeight = event.nativeEvent.layout.height;
+              {/* Défile seulement s'il manque de place, avec le clavier ouvert par exemple */}
+              <ScrollView
+                bounces={false}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.content}
+                onContentSizeChange={(_width, newHeight) => {
                   const isFirst = contentHeight.get() === 0;
                   contentHeight.set(isFirst ? newHeight : withTiming(newHeight, { duration: 320, easing: EASE_OUT }));
                 }}>
                 {children}
-              </View>
+              </ScrollView>
             </Animated.View>
             {/* Zone à tirer : la poignée et le titre. Le reste garde ses propres gestes. */}
             <GestureDetector gesture={pan}>
@@ -99,11 +116,24 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
   );
 }
 
+function useIsKeyboardOpen() {
+  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    const subscriptions = [
+      Keyboard.addListener('keyboardDidShow', () => setIsOpen(true)),
+      Keyboard.addListener('keyboardDidHide', () => setIsOpen(false)),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, []);
+  return isOpen;
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.4)' },
   container: { flex: 1, justifyContent: 'flex-end' },
   panel: {
+    flexShrink: 1,
     alignItems: 'center',
     gap: 18,
     paddingTop: 12,
@@ -112,7 +142,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.muted },
-  clip: { alignSelf: 'stretch', overflow: 'hidden' },
-  content: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', gap: 18, paddingHorizontal: 24 },
+  clip: { flexShrink: 1, alignSelf: 'stretch', overflow: 'hidden' },
+  content: { alignItems: 'center', gap: 18, paddingHorizontal: 24 },
   dragArea: { position: 'absolute', top: 0, left: 0, right: 0, height: 64 },
 });

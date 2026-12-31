@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { toDateKey } from '@/lib/date';
 
-// La date du jour, remise à jour quand on revient dans l'app (elle peut rester ouverte plusieurs jours)
+// La date du jour, remise à jour à minuit et quand on revient dans l'app
 export function useToday(): string {
   const [today, setToday] = useState(() => toDateKey());
 
@@ -13,6 +13,13 @@ export function useToday(): string {
     });
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const timer = setTimeout(() => setToday(toDateKey()), midnight.getTime() - now.getTime() + 1000);
+    return () => clearTimeout(timer);
+  }, [today]);
 
   return today;
 }
