@@ -1,4 +1,4 @@
-import { fromDateKey } from '@/lib/date';
+import { countDays, fromDateKey } from '@/lib/date';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,4 +35,22 @@ export function getPathLength(points: Point[]): number {
 
 export function formatWeight(kg: number): string {
   return kg.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+// "−0,6 kg", "+0,4 kg" ou "Stable"
+export function formatWeightChange(change: number): string {
+  const rounded = Math.round(change * 10) / 10;
+  if (rounded === 0) return 'Stable';
+  return `${rounded < 0 ? '−' : '+'}${formatWeight(Math.abs(rounded))} kg`;
+}
+
+// Évolution sur environ un mois : compare le dernier poids à celui noté le plus près de 30 jours avant
+export function getRecentChange(weights: Record<string, number>): { change: number; days: number } | undefined {
+  const dates = Object.keys(weights).sort();
+  const last = dates.pop();
+  if (!last || dates.length === 0) return undefined;
+
+  const gap = (date: string) => Math.abs(countDays(date, last) - 30);
+  const reference = dates.reduce((best, date) => (gap(date) < gap(best) ? date : best));
+  return { change: weights[last] - weights[reference], days: countDays(reference, last) };
 }

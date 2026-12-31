@@ -47,6 +47,11 @@ export function addDays(dateKey: string, days: number): string {
   return toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
 }
 
+// Nombre de jours entre deux dates
+export function countDays(from: string, to: string): number {
+  return Math.round((fromDateKey(to).getTime() - fromDateKey(from).getTime()) / (24 * 60 * 60 * 1000));
+}
+
 // Met la première lettre en majuscule
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);

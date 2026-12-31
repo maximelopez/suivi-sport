@@ -9,16 +9,19 @@ import { Card } from '@/components/card';
 import { GoalSheet } from '@/components/goal-sheet';
 import { PressableScale } from '@/components/pressable-scale';
 import { ProgressRing } from '@/components/progress-ring';
+import { RecapCard } from '@/components/recap-card';
 import { Screen } from '@/components/screen';
 import { WeekStrip } from '@/components/week-strip';
+import { WeightPill } from '@/components/weight-pill';
 import { WeightSparkline } from '@/components/weight-sparkline';
 import { WorkoutPicker } from '@/components/workout-picker';
 import { useToday } from '@/hooks/use-today';
 import { addDays, capitalize, formatDate, formatShortDate, formatWeekday, getWeek } from '@/lib/date';
 import { hapticSuccess, hapticTick } from '@/lib/haptics';
+import { getPreviousMonth } from '@/lib/recap';
 import { getWeekStreak } from '@/lib/streak';
 import { colors } from '@/lib/theme';
-import { formatWeight } from '@/lib/weight';
+import { formatWeight, formatWeightChange, getRecentChange } from '@/lib/weight';
 import { useSessions } from '@/stores/sessions';
 import { useSettings } from '@/stores/settings';
 import { useWeights } from '@/stores/weights';
@@ -56,6 +59,9 @@ export default function HomeScreen() {
   return (
     <>
       <Screen subtitle={capitalize(formatDate(today))} title="Cette semaine" action={<AccountButton />}>
+        {/* La première semaine du mois, le bilan du mois d'avant */}
+        {Number(today.slice(8)) <= 7 && <RecapCard month={getPreviousMonth(today.slice(0, 7))} />}
+
         <Card style={styles.weekCard}>
           <PressableScale
             accessibilityLabel={`${doneCount} sur ${weeklyGoal} séances. Modifier l'objectif`}
@@ -152,9 +158,14 @@ function WeightCard({ onPress }: { onPress: () => void }) {
     return <EmptyCard label="Poids" text="Pas encore noté" action="Ajouter" onPress={onPress} />;
   }
 
+  const recent = getRecentChange(weights);
+
   return (
     <Card style={styles.smallCard} onPress={onPress}>
-      <Text style={styles.label}>Poids</Text>
+      <View style={styles.weightHeader}>
+        <Text style={styles.label}>Poids</Text>
+        {recent && <WeightPill text={formatWeightChange(recent.change)} />}
+      </View>
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
         {formatWeight(weights[lastDate])}
         <Text style={styles.unit}> kg</Text>
@@ -195,6 +206,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14 },
   smallCard: { flex: 1, minHeight: 132, gap: 4 },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },
+  weightHeader: {
+    height: 20,
+    marginRight: -6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   value: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, color: colors.text },
   unit: { fontSize: 16, fontWeight: '600', letterSpacing: 0 },
   detail: { marginTop: 'auto', fontSize: 14, lineHeight: 20, color: colors.textSecondary },

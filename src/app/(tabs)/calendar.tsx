@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
+import { RecapCard } from '@/components/recap-card';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SessionCalendar } from '@/components/session-calendar';
@@ -65,6 +66,8 @@ export default function CalendarScreen() {
           />
 
           <DayCard date={selectedDate} today={today} />
+
+          {visibleMonth <= today.slice(0, 7) && <RecapCard month={visibleMonth} />}
 
           <View style={styles.historyHeader}>
             <Text style={styles.title} accessibilityRole="header">

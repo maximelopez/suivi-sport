@@ -51,7 +51,7 @@ function Chart({ weights, dates, width }: ChartProps) {
   }, [path, progress]);
 
   const lineProps = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - progress.get()) }));
-  const areaProps = useAnimatedProps(() => ({ fillOpacity: 0.6 * progress.get() }));
+  const areaProps = useAnimatedProps(() => ({ fillOpacity: progress.get() }));
   const pointProps = useAnimatedProps(() => ({ opacity: progress.get() > 0.95 ? 1 : 0 }));
 
   return (

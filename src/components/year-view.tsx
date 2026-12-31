@@ -1,12 +1,14 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { Card } from '@/components/card';
+import { MonthDots } from '@/components/month-dots';
 import { PressableScale } from '@/components/pressable-scale';
-import { capitalize, fromDateKey } from '@/lib/date';
+import { StatCard } from '@/components/stat-card';
+import { capitalize } from '@/lib/date';
 import { hapticTick } from '@/lib/haptics';
+import { getMonthName } from '@/lib/recap';
 import { colors } from '@/lib/theme';
 import { getWeeklyAverage, getYearMonths, type YearMonth } from '@/lib/year';
 import { useSessions } from '@/stores/sessions';
@@ -60,12 +62,12 @@ export function YearView({ today, onOpenMonth }: YearViewProps) {
 
       {total > 0 && (
         <View style={styles.stats}>
-          <Stat
+          <StatCard
             label="Meilleur mois"
             value={capitalize(getMonthName(best.key))}
             detail={`${best.count} ${best.count > 1 ? 'séances' : 'séance'}`}
           />
-          <Stat
+          <StatCard
             label="En moyenne"
             value={average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}
             detail="par semaine"
@@ -74,10 +76,6 @@ export function YearView({ today, onOpenMonth }: YearViewProps) {
       )}
     </>
   );
-}
-
-function getMonthName(monthKey: string) {
-  return fromDateKey(`${monthKey}-01`).toLocaleDateString('fr-FR', { month: 'long' });
 }
 
 type ArrowProps = { direction: 'left' | 'right'; label: string; disabled: boolean; onPress: () => void };
@@ -104,27 +102,10 @@ function Arrow({ direction, label, disabled, onPress }: ArrowProps) {
   );
 }
 
-const STEP = 14;
-const GRID_WIDTH = 97;
-const GRID_HEIGHT = 82;
-
-// Un point, dessiné comme un cercle dans un seul tracé par mois
-function dot(index: number, radius: number) {
-  const x = 6.5 + (index % 7) * STEP;
-  const y = 6 + Math.floor(index / 7) * STEP;
-  return `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${radius * 2} 0a${radius} ${radius} 0 1 0 ${-radius * 2} 0Z`;
-}
-
 type MiniMonthProps = { month: YearMonth; isCurrent: boolean; onPress: () => void };
 
 function MiniMonth({ month, isCurrent, onPress }: MiniMonthProps) {
   const name = capitalize(getMonthName(month.key));
-  let done = '';
-  let empty = '';
-  month.days.forEach((isDone, i) => {
-    if (isDone) done += dot(month.offset + i, 5.25);
-    else empty += dot(month.offset + i, 2.5);
-  });
 
   return (
     <PressableScale
@@ -139,23 +120,8 @@ function MiniMonth({ month, isCurrent, onPress }: MiniMonthProps) {
           {month.count}
         </Text>
       </View>
-      <Svg viewBox={`0 0 ${GRID_WIDTH} ${GRID_HEIGHT}`} style={styles.grid}>
-        <Path d={empty} fill={colors.emptyDay} />
-        {done !== '' && <Path d={done} fill={colors.accent} />}
-      </Svg>
+      <MonthDots month={month} />
     </PressableScale>
-  );
-}
-
-function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <Card style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text style={styles.statLabel}>{detail}</Text>
-    </Card>
   );
 }
 
@@ -179,9 +145,5 @@ const styles = StyleSheet.create({
   monthName: { flexShrink: 1, fontSize: 13, lineHeight: 18, fontWeight: '600', color: colors.text },
   currentMonth: { color: colors.accent },
   monthCount: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: colors.textSecondary },
-  grid: { width: '100%', aspectRatio: GRID_WIDTH / GRID_HEIGHT },
   stats: { flexDirection: 'row', gap: 14 },
-  stat: { flex: 1, gap: 2 },
-  statLabel: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
-  statValue: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.5, color: colors.text },
 });

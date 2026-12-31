@@ -10,6 +10,16 @@ function getGoal(monday: string, goalHistory: Record<string, number>, currentGoa
   return lastChange ? goalHistory[lastChange] : currentGoal;
 }
 
+export function isWeekSuccessful(
+  monday: string,
+  sessions: Record<string, SessionStatus>,
+  goalHistory: Record<string, number>,
+  currentGoal: number
+): boolean {
+  const count = getWeek(monday).filter((date) => sessions[date] === 'done').length;
+  return count >= getGoal(monday, goalHistory, currentGoal);
+}
+
 // Nombre de semaines d'affilée où l'objectif a été atteint.
 // La semaine en cours compte dès qu'elle est réussie, mais ne casse pas la série tant qu'elle n'est pas finie.
 export function getWeekStreak(
@@ -18,9 +28,7 @@ export function getWeekStreak(
   currentGoal: number,
   today: string
 ): number {
-  const isSuccessful = (monday: string) =>
-    getWeek(monday).filter((date) => sessions[date] === 'done').length >=
-    getGoal(monday, goalHistory, currentGoal);
+  const isSuccessful = (monday: string) => isWeekSuccessful(monday, sessions, goalHistory, currentGoal);
 
   const currentMonday = getWeek(today)[0];
   let streak = isSuccessful(currentMonday) ? 1 : 0;

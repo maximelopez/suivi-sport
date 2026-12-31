@@ -22,6 +22,8 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Accueil' }} />
         <Stack.Screen name="account" options={{ title: 'Compte' }} />
+        {/* Le titre est dans l'écran, en grand */}
+        <Stack.Screen name="recap/[month]" options={{ title: 'Bilan', headerTitle: () => null }} />
       </Stack>
     </>
   );

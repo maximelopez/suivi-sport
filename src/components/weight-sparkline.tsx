@@ -1,34 +1,55 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { colors } from '@/lib/theme';
 import { getWeightPoints, toPath } from '@/lib/weight';
 
-const HEIGHT = 34;
+const MARGIN = 6;
 
-// Petite courbe des dernières pesées, pour l'accueil
-export function WeightSparkline({ weights, dates }: { weights: Record<string, number>; dates: string[] }) {
+type WeightSparklineProps = {
+  weights: Record<string, number>;
+  dates: string[];
+  height?: number;
+  // Couleur derrière la courbe, pour détacher le dernier point
+  background?: string;
+  hasArea?: boolean;
+};
+
+// Petite courbe des pesées, sans échelle
+export function WeightSparkline({
+  weights,
+  dates,
+  height = 34,
+  background = colors.card,
+  hasArea = true,
+}: WeightSparklineProps) {
   const [width, setWidth] = useState(0);
   const values = dates.map((date) => weights[date]);
   const scale = { min: Math.min(...values), max: Math.max(...values) };
+  const frame = { width: width - 2 * MARGIN, top: MARGIN, bottom: height - MARGIN };
+  const points = getWeightPoints(weights, dates, frame, scale);
+  const last = points[points.length - 1];
+  const path = toPath(points);
 
   return (
-    <View style={styles.container} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+    <View style={[styles.container, { height }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 && (
-        <Svg width={width} height={HEIGHT} viewBox={`-2 0 ${width} ${HEIGHT}`}>
+        <Svg width={width} height={height} viewBox={`${-MARGIN} 0 ${width} ${height}`}>
+          {hasArea && <Path d={`${path}L${last.x} ${height}L0 ${height}Z`} fill={colors.weightSoft} />}
           <Path
-            d={toPath(getWeightPoints(weights, dates, { width: width - 4, top: 5, bottom: HEIGHT - 5 }, scale))}
+            d={path}
             fill="none"
             stroke={colors.weight}
             strokeWidth={3}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <Circle cx={last.x} cy={last.y} r={4.5} fill={colors.weight} stroke={background} strokeWidth={2} />
         </Svg>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ container: { height: HEIGHT } });
+const styles = StyleSheet.create({ container: { alignSelf: 'stretch' } });

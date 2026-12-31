@@ -8,10 +8,11 @@ import { Card } from '@/components/card';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { WeightChart } from '@/components/weight-chart';
+import { WeightPill } from '@/components/weight-pill';
 import { WeightSheet } from '@/components/weight-sheet';
 import { capitalize, formatDate } from '@/lib/date';
 import { colors } from '@/lib/theme';
-import { formatWeight } from '@/lib/weight';
+import { formatWeight, formatWeightChange, getRecentChange } from '@/lib/weight';
 import { useWeights } from '@/stores/weights';
 
 export default function WeightScreen() {
@@ -21,6 +22,7 @@ export default function WeightScreen() {
 
   const dates = Object.keys(weights).sort();
   const lastDate = dates.at(-1);
+  const recent = getRecentChange(weights);
 
   function openSheet(date?: string) {
     setEditedDate(date);
@@ -45,7 +47,14 @@ export default function WeightScreen() {
         {lastDate ? (
           <>
             <Card style={styles.summary}>
-              <Text style={styles.date}>{capitalize(formatDate(lastDate))}</Text>
+              <View style={styles.summaryHeader}>
+                <Text style={styles.date}>{capitalize(formatDate(lastDate))}</Text>
+                {recent && (
+                  <WeightPill
+                    text={`${formatWeightChange(recent.change)} en ${recent.days} ${recent.days > 1 ? 'jours' : 'jour'}`}
+                  />
+                )}
+              </View>
               <Text style={styles.number}>
                 {formatWeight(weights[lastDate])}
                 <Text style={styles.unit}> kg</Text>
@@ -119,9 +128,16 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.weight,
   },
   summary: { padding: 20 },
+  summaryHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
   date: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },
   number: { fontSize: 56, lineHeight: 66, fontWeight: '700', letterSpacing: -2, color: colors.text },
   unit: { fontSize: 22, fontWeight: '600', letterSpacing: 0 },

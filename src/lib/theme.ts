@@ -1,5 +1,5 @@
 // Toutes les couleurs de l'app.
-// Indigo (accent) : ce qui se touche et les séances. Corail (weight) : les données de poids.
+// Indigo (accent) : ce qui se touche et les séances. Corail (weight) : les données de poids et leur bouton d'ajout.
 export const colors = {
   background: '#F2F2F5',
   card: '#FFFFFF',
@@ -12,9 +12,12 @@ export const colors = {
   accent: '#4B4AD6',
   accentBright: '#6B6AF5',
   accentSoft: '#E8E8FD',
+  accentMuted: '#C3C3F2',
   selection: '#C9C9F8',
   onAccent: '#FFFFFF',
   weight: '#FF4D67',
   weightSoft: '#FFE6EA',
+  // Corail foncé, pour rester lisible sur weightSoft
+  weightText: '#B81F3A',
   danger: '#C4122F',
 };
