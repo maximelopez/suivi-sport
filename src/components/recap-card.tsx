@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Card } from '@/components/card';
 import { useMonthRecap } from '@/hooks/use-month-recap';
@@ -19,17 +18,13 @@ export function RecapCard({ month }: { month: string }) {
 
   return (
     <Card style={styles.card} onPress={() => router.push({ pathname: '/recap/[month]', params: { month } })}>
-      <Svg width={44} height={44} viewBox="0 0 44 44">
-        <Circle cx={22} cy={22} r={17} fill="none" stroke={colors.accentSoft} strokeWidth={7} />
-        <Path
-          d="M22 5a17 17 0 1 1-16.2 11.9"
-          fill="none"
-          stroke={colors.accentBright}
-          strokeWidth={7}
-          strokeLinecap="round"
+      <View style={styles.icon}>
+        <SymbolView
+          name={{ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }}
+          size={24}
+          tintColor={colors.accent}
         />
-        <Circle cx={22} cy={22} r={5.5} fill={colors.weight} />
-      </Svg>
+      </View>
       <View style={styles.texts}>
         <Text style={styles.title}>{formatRecapTitle(month)}</Text>
         <Text style={styles.detail}>{weight ? `${detail}, ${formatWeightChange(weight.change)}` : detail}</Text>
@@ -45,6 +40,14 @@ export function RecapCard({ month }: { month: string }) {
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+  },
   texts: { flex: 1 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2, color: colors.text },
   detail: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },

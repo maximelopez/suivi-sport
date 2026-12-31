@@ -10,7 +10,7 @@ Application mobile pour suivre ses séances de sport et son poids. Les données 
 
 - **Accueil** : anneau de la semaine, objectif réglable (1 à 7 séances), semaines réussies d'affilée, prochaine séance et dernier poids.
 - **Calendrier** : séances faites, prévues et manquées, avec l'historique du mois. Une vue Année montre le total et les 12 mois en un coup d'œil.
-- **Séances** : des séances personnalisées (« Séance 1 : pecs, triceps »), à choisir quand on note ou prévoit un jour, depuis l'Accueil ou le Calendrier.
+- **Séances** : des séances personnalisées (« Séance 1 : haut du corps »), à choisir quand on note ou prévoit un jour, depuis l'Accueil ou le Calendrier.
 - **Poids** : ajout d'une pesée à n'importe quelle date passée, courbe d'évolution, modification et suppression.
 - **Bilan du mois** : séances, objectif, moyenne et évolution du poids. Il s'ouvre depuis le Calendrier, et depuis l'Accueil la première semaine du mois.
 - **Compte** (facultatif) : connexion par code reçu par e-mail, sauvegarde et synchronisation entre appareils.

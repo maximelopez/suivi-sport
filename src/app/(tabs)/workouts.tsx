@@ -45,7 +45,7 @@ export default function WorkoutsScreen() {
           <Card style={styles.empty}>
             <Text style={styles.name}>Crée tes séances</Text>
             <Text style={styles.emptyText}>
-              Par exemple « Séance 1 : pecs, triceps ». Tu pourras ensuite la choisir quand tu notes ou prévois un jour.
+              Par exemple « Séance 1 : haut du corps ». Tu pourras ensuite la choisir quand tu notes ou prévois un jour.
             </Text>
           </Card>
         )}

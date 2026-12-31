@@ -57,7 +57,7 @@ function WorkoutForm({ editedId, onClose }: Omit<WorkoutSheetProps, 'isOpen'>) {
           style={[styles.input, styles.content]}
           value={content}
           onChangeText={setContent}
-          placeholder="Pecs, triceps, ou tes exercices"
+          placeholder="Haut du corps, cardio…"
           placeholderTextColor={colors.textSecondary}
           maxLength={500}
           multiline
