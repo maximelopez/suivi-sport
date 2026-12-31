@@ -207,7 +207,6 @@ const styles = StyleSheet.create({
   smallCard: { flex: 1, minHeight: 132, gap: 4 },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.textSecondary },
   weightHeader: {
-    height: 20,
     marginRight: -6,
     flexDirection: 'row',
     alignItems: 'center',

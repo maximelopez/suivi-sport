@@ -14,6 +14,13 @@ export function WeightPill({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.weightSoft },
+  // La marge négative garde la hauteur d'une ligne de texte, sans couper la pastille
+  pill: {
+    marginVertical: -3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: colors.weightSoft,
+  },
   text: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.weightText },
 });

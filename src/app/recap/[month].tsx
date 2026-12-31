@@ -115,25 +115,25 @@ function WorkoutCounts({ workouts, otherCount }: Pick<MonthRecap, 'workouts' | '
     .filter(({ id }) => saved[id])
     .map(({ id, count }) => ({ key: id, name: saved[id].name, content: saved[id].content.split('\n').join(', '), count }));
   if (otherCount > 0) rows.push({ key: 'other', name: 'Sans précision', content: '', count: otherCount });
-  const max = Math.max(...rows.map((row) => row.count));
 
   return (
     <Card style={styles.workouts}>
       <Text style={styles.sectionTitle} accessibilityRole="header">
         Tes séances
       </Text>
-      {rows.map(({ key, name, content, count }) => (
-        <View key={key} style={styles.workout}>
+      {rows.map(({ key, name, content, count }, i) => (
+        <View key={key} style={[styles.workout, i > 0 && styles.separator]}>
           <View style={styles.workoutTexts}>
             <Text style={styles.workoutName} numberOfLines={1}>
               {name}
-              {content !== '' && <Text style={styles.workoutContent}> {content}</Text>}
             </Text>
-            <Text style={styles.workoutCount}>{count}</Text>
+            {content !== '' && (
+              <Text style={styles.workoutContent} numberOfLines={1}>
+                {content}
+              </Text>
+            )}
           </View>
-          <View style={styles.track}>
-            <View style={[styles.bar, { width: `${(count / max) * 100}%` }]} />
-          </View>
+          <Text style={styles.workoutCount}>{count} fois</Text>
         </View>
       ))}
     </Card>
@@ -156,13 +156,12 @@ const styles = StyleSheet.create({
   change: { fontSize: 38, lineHeight: 46, fontWeight: '700', letterSpacing: -1.5, color: colors.weightText },
   curve: { width: '36%', maxWidth: 130 },
   row: { flexDirection: 'row', gap: 14 },
-  workouts: { gap: 16, padding: 20 },
+  workouts: { paddingTop: 18, paddingBottom: 4, paddingHorizontal: 20 },
   sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
-  workout: { gap: 6 },
-  workoutTexts: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  workoutName: { flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.text },
-  workoutContent: { fontSize: 14, fontWeight: '400', color: colors.textSecondary },
-  workoutCount: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.text },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.accentSoft },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.accentBright },
+  workout: { minHeight: 52, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  separator: { borderTopWidth: 1, borderTopColor: colors.separator },
+  workoutTexts: { flex: 1 },
+  workoutName: { fontSize: 16, lineHeight: 21, color: colors.text },
+  workoutContent: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  workoutCount: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.text },
 });
