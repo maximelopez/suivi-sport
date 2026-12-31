@@ -1,10 +1,13 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/lib/theme';
 
 const HEIGHT = 64;
+const PADDING = 6;
 // Sur Android, la barre est plus près des boutons du téléphone pour laisser plus de place au contenu
 const MARGIN = Platform.OS === 'android' ? 8 : 14;
 
@@ -14,10 +17,22 @@ export const TAB_BAR_SPACE = HEIGHT + MARGIN + 24;
 // Barre d'onglets flottante
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const [width, setWidth] = useState(0);
+  const tabWidth = width / state.routes.length;
+  const position = state.index * tabWidth;
+
+  // La pastille glisse d'un onglet à l'autre, comme celle de Mois / Année
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: withSpring(position, { duration: 350, dampingRatio: 0.85 }) }],
+  }));
 
   return (
     <View pointerEvents="box-none" style={[styles.container, { bottom: insets.bottom + MARGIN }]}>
-      <View style={styles.bar} accessibilityRole="tablist">
+      <View
+        style={styles.bar}
+        accessibilityRole="tablist"
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width - 2 * PADDING)}>
+        {width > 0 && <Animated.View style={[styles.pill, { width: tabWidth }, pillStyle]} />}
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const isFocused = state.index === index;
@@ -34,7 +49,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!isFocused && !event.defaultPrevented) navigateToTab(route.key);
               }}>
-              {isFocused && <View style={styles.focused} />}
               {options.tabBarIcon?.({ focused: isFocused, color, size: 24 })}
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, { color }]}>
                 {options.title}
@@ -53,19 +67,18 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     height: HEIGHT,
-    padding: 6,
+    padding: PADDING,
     borderRadius: HEIGHT / 2,
     flexDirection: 'row',
     backgroundColor: colors.card,
     boxShadow: '0 8px 28px rgba(0, 0, 0, 0.14)',
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  focused: {
+  pill: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    top: PADDING,
+    bottom: PADDING,
+    left: PADDING,
     borderRadius: 26,
     backgroundColor: colors.accentSoft,
   },

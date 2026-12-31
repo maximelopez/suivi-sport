@@ -12,6 +12,7 @@ export const colors = {
   accent: '#4B4AD6',
   accentBright: '#6B6AF5',
   accentSoft: '#E8E8FD',
+  selection: '#C9C9F8',
   onAccent: '#FFFFFF',
   weight: '#FF4D67',
   weightSoft: '#FFE6EA',

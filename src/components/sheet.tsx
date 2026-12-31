@@ -1,18 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { colors } from '@/lib/theme';
 
+const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
+// Au-delà de cette distance ou de cette vitesse, relâcher le panneau le ferme
+const CLOSE_DISTANCE = 90;
+const CLOSE_VELOCITY = 700;
+
 type SheetProps = { isOpen: boolean; onClose: () => void; children: ReactNode };
 
-// Panneau qui monte du bas de l'écran
+// Panneau qui monte du bas de l'écran. On le ferme en touchant à côté ou en le tirant vers le bas.
 export function Sheet({ isOpen, onClose, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const progress = useSharedValue(0);
+  const drag = useSharedValue(0);
+  // Suit la hauteur du contenu en douceur quand il change. 0 : pas encore mesurée.
+  const contentHeight = useSharedValue(0);
 
   // Reste affiché le temps de l'animation de fermeture
   const [isMounted, setIsMounted] = useState(isOpen);
@@ -21,32 +30,71 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
   useEffect(() => {
     if (!isMounted) return;
     if (isOpen) {
-      progress.set(withTiming(1, { duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      drag.set(0);
+      progress.set(withTiming(1, { duration: 420, easing: EASE_OUT }));
     } else {
       progress.set(
         withTiming(0, { duration: 220, easing: Easing.in(Easing.quad) }, (finished) => {
-          if (finished) scheduleOnRN(setIsMounted, false);
+          if (!finished) return;
+          contentHeight.set(0);
+          scheduleOnRN(setIsMounted, false);
         })
       );
     }
-  }, [isMounted, isOpen, progress]);
+  }, [contentHeight, drag, isMounted, isOpen, progress]);
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const panelStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - progress.get()) * height * 0.6 }],
+  const pan = usePanGesture({
+    activeOffsetY: 6,
+    onUpdate: (event) => {
+      'worklet';
+      drag.set(Math.max(0, event.translationY));
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (event.translationY > CLOSE_DISTANCE || event.velocityY > CLOSE_VELOCITY) {
+        scheduleOnRN(onClose);
+      } else {
+        drag.set(withSpring(0, { duration: 350, dampingRatio: 0.85 }));
+      }
+    },
+  });
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: progress.get() * (1 - Math.min(1, drag.get() / height)),
   }));
+  const panelStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - progress.get()) * height * 0.6 + drag.get() }],
+  }));
+  const contentStyle = useAnimatedStyle(() => ({ height: contentHeight.get() }));
 
   return (
     <Modal visible={isMounted} transparent statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
-        <Pressable accessibilityLabel="Fermer" style={styles.fill} onPress={onClose} />
-      </Animated.View>
-      <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.container}>
-        <Animated.View style={[styles.panel, { paddingBottom: insets.bottom + 20 }, panelStyle]}>
-          <View style={styles.handle} />
-          {children}
+      {/* Sur Android, une fenêtre a besoin de son propre conteneur pour les gestes */}
+      <GestureHandlerRootView style={styles.fill}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
+          <Pressable accessibilityLabel="Fermer" style={styles.fill} onPress={onClose} />
         </Animated.View>
-      </KeyboardAvoidingView>
+        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.container}>
+          <Animated.View style={[styles.panel, { paddingBottom: insets.bottom + 20 }, panelStyle]}>
+            <View style={styles.handle} />
+            <Animated.View style={[styles.clip, contentStyle]}>
+              <View
+                style={styles.content}
+                onLayout={(event) => {
+                  const newHeight = event.nativeEvent.layout.height;
+                  const isFirst = contentHeight.get() === 0;
+                  contentHeight.set(isFirst ? newHeight : withTiming(newHeight, { duration: 320, easing: EASE_OUT }));
+                }}>
+                {children}
+              </View>
+            </Animated.View>
+            {/* Zone à tirer : la poignée et le titre. Le reste garde ses propres gestes. */}
+            <GestureDetector gesture={pan}>
+              <View style={styles.dragArea} />
+            </GestureDetector>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -59,10 +107,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 18,
     paddingTop: 12,
-    paddingHorizontal: 24,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     backgroundColor: colors.card,
   },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.muted },
+  clip: { alignSelf: 'stretch', overflow: 'hidden' },
+  content: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', gap: 18, paddingHorizontal: 24 },
+  dragArea: { position: 'absolute', top: 0, left: 0, right: 0, height: 64 },
 });

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextButton } from '@/components/button';
 import { Card } from '@/components/card';
+import { TextField } from '@/components/text-field';
 import { getErrorKind, type AppwriteError } from '@/lib/appwrite';
 import { confirmCode, replaceData, sendCode, signOut } from '@/lib/auth';
 import { formatDate, toDateKey } from '@/lib/date';
@@ -84,7 +85,7 @@ function EmailForm() {
           ? "Ta connexion a expiré. Tes données sont toujours sur ce téléphone, mais elles ne sont plus sauvegardées en ligne."
           : 'Retrouve tes séances et tes poids si tu changes de téléphone. Sans compte, l’app marche exactement pareil.'}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel="Adresse e-mail"
         style={styles.input}
         value={email}
@@ -130,7 +131,7 @@ function CodeForm({ email, sentAt }: { email: string; sentAt: number }) {
       <Text style={styles.text}>
         Envoyé à {email}. S’il n’arrive pas, regarde dans tes indésirables.
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel="Code à 6 chiffres"
         style={[styles.input, styles.codeInput]}
         value={code}

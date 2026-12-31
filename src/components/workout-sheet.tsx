@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextButton } from '@/components/button';
 import { Sheet } from '@/components/sheet';
+import { TextField } from '@/components/text-field';
 import { hapticSuccess } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
 import { getNextName } from '@/lib/workouts';
@@ -39,7 +40,7 @@ function WorkoutForm({ editedId, onClose }: Omit<WorkoutSheetProps, 'isOpen'>) {
 
       <View style={styles.field}>
         <Text style={styles.label}>Nom</Text>
-        <TextInput
+        <TextField
           accessibilityLabel="Nom"
           style={styles.input}
           value={name}
@@ -51,7 +52,7 @@ function WorkoutForm({ editedId, onClose }: Omit<WorkoutSheetProps, 'isOpen'>) {
 
       <View style={styles.field}>
         <Text style={styles.label}>Au programme</Text>
-        <TextInput
+        <TextField
           accessibilityLabel="Au programme"
           style={[styles.input, styles.content]}
           value={content}

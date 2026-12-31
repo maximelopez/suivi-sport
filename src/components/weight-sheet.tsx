@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { Button, TextButton } from '@/components/button';
 import { Sheet } from '@/components/sheet';
 import { Stepper } from '@/components/stepper';
+import { TextField } from '@/components/text-field';
 import { WeightDatePicker } from '@/components/weight-date-picker';
 import { capitalize, formatDate, toDateKey } from '@/lib/date';
 import { hapticSuccess } from '@/lib/haptics';
@@ -66,83 +68,84 @@ function WeightForm({ editedDate, onClose }: Omit<WeightSheetProps, 'isOpen'>) {
   }
 
   // Le calendrier prend la place du formulaire, le temps de choisir
-  if (showPicker) {
-    return (
-      <>
-        <Text style={styles.title} accessibilityRole="header">
-          Choisir le jour
-        </Text>
-        <WeightDatePicker
-          date={date}
-          onSelectDate={(newDate) => {
-            setDate(newDate);
-            setShowPicker(false);
-          }}
-        />
-        <View style={styles.actions}>
-          <TextButton title="Retour" onPress={() => setShowPicker(false)} />
-        </View>
-      </>
-    );
-  }
-
   return (
-    <>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          {editedDate ? 'Modifier le poids' : 'Nouveau poids'}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Changer la date, ${formatDate(date)}`}
-          style={styles.date}
-          onPress={() => setShowPicker(true)}>
-          <Text style={styles.dateText}>{capitalize(formatDate(date))}</Text>
-        </Pressable>
-      </View>
-
-      <Stepper decreaseLabel="100 grammes de moins" increaseLabel="100 grammes de plus" onChange={step}>
-        <View style={styles.value}>
-          <TextInput
-            accessibilityLabel="Poids en kilos"
-            style={[styles.input, { width: getInputWidth(input || formatWeight(DEFAULT_WEIGHT)) }]}
-            value={input}
-            onChangeText={setInput}
-            placeholder={formatWeight(DEFAULT_WEIGHT)}
-            placeholderTextColor={colors.muted}
-            keyboardType="decimal-pad"
-            selectTextOnFocus
-            maxLength={5}
-            maxFontSizeMultiplier={1}
-          />
-          <Text style={styles.unit}>kg</Text>
-        </View>
-      </Stepper>
-
-      {replacedWeight !== undefined && (
-        <Text style={styles.hint}>Remplacera les {formatWeight(replacedWeight)} kg déjà notés ce jour-là.</Text>
-      )}
-
-      <Button title="Enregistrer" disabled={!isValid} onPress={save} />
-
-      <View style={styles.actions}>
-        {editedDate && (
-          <TextButton
-            title="Supprimer"
-            color={colors.danger}
-            onPress={() => {
-              removeWeight(editedDate);
-              onClose();
+    <LayoutAnimationConfig skipEntering>
+      {showPicker ? (
+        <Animated.View key="picker" entering={FadeIn.duration(250)} style={styles.step}>
+          <Text style={styles.title} accessibilityRole="header">
+            Choisir le jour
+          </Text>
+          <WeightDatePicker
+            date={date}
+            onSelectDate={(newDate) => {
+              setDate(newDate);
+              setShowPicker(false);
             }}
           />
-        )}
-        <TextButton title="Annuler" onPress={onClose} />
-      </View>
-    </>
+          <View style={styles.actions}>
+            <TextButton title="Retour" onPress={() => setShowPicker(false)} />
+          </View>
+        </Animated.View>
+      ) : (
+        <Animated.View key="form" entering={FadeIn.duration(250)} style={styles.step}>
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              {editedDate ? 'Modifier le poids' : 'Nouveau poids'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Changer la date, ${formatDate(date)}`}
+              style={styles.date}
+              onPress={() => setShowPicker(true)}>
+              <Text style={styles.dateText}>{capitalize(formatDate(date))}</Text>
+            </Pressable>
+          </View>
+
+          <Stepper decreaseLabel="100 grammes de moins" increaseLabel="100 grammes de plus" onChange={step}>
+            <View style={styles.value}>
+              <TextField
+                accessibilityLabel="Poids en kilos"
+                style={[styles.input, { width: getInputWidth(input || formatWeight(DEFAULT_WEIGHT)) }]}
+                value={input}
+                onChangeText={setInput}
+                placeholder={formatWeight(DEFAULT_WEIGHT)}
+                placeholderTextColor={colors.muted}
+                keyboardType="decimal-pad"
+                selectTextOnFocus
+                maxLength={5}
+                maxFontSizeMultiplier={1}
+              />
+              <Text style={styles.unit}>kg</Text>
+            </View>
+          </Stepper>
+
+          {replacedWeight !== undefined && (
+            <Text style={styles.hint}>Remplacera les {formatWeight(replacedWeight)} kg déjà notés ce jour-là.</Text>
+          )}
+
+          <Button title="Enregistrer" disabled={!isValid} onPress={save} />
+
+          <View style={styles.actions}>
+            {editedDate && (
+              <TextButton
+                title="Supprimer"
+                color={colors.danger}
+                onPress={() => {
+                  removeWeight(editedDate);
+                  onClose();
+                }}
+              />
+            )}
+            <TextButton title="Annuler" onPress={onClose} />
+          </View>
+        </Animated.View>
+      )}
+    </LayoutAnimationConfig>
   );
 }
 
 const styles = StyleSheet.create({
+  step: { alignSelf: 'stretch', alignItems: 'center', gap: 18 },
   header: { alignItems: 'center', gap: 8 },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
   date: {
