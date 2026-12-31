@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/pressable-scale';
 import { hapticTick } from '@/lib/haptics';
@@ -20,7 +21,7 @@ export function WorkoutPicker({ date }: { date: string }) {
   if (ids.length === 0) return null;
 
   return (
-    <View style={styles.container}>
+    <Animated.View entering={FadeIn.duration(250)} style={styles.container}>
       <View style={styles.chips}>
         {ids.map((id) => {
           const isSelected = id === selectedId;
@@ -41,7 +42,7 @@ export function WorkoutPicker({ date }: { date: string }) {
       {selected?.content !== '' && (
         <Text style={styles.content}>{selected ? selected.content : "Quelle séance ? C'est facultatif."}</Text>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

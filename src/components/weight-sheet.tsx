@@ -1,11 +1,11 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, TextButton } from '@/components/button';
 import { Sheet } from '@/components/sheet';
 import { Stepper } from '@/components/stepper';
-import { capitalize, formatDate, fromDateKey, toDateKey } from '@/lib/date';
+import { WeightDatePicker } from '@/components/weight-date-picker';
+import { capitalize, formatDate, toDateKey } from '@/lib/date';
 import { hapticSuccess } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
 import { formatWeight } from '@/lib/weight';
@@ -65,6 +65,27 @@ function WeightForm({ editedDate, onClose }: Omit<WeightSheetProps, 'isOpen'>) {
     onClose();
   }
 
+  // Le calendrier prend la place du formulaire, le temps de choisir
+  if (showPicker) {
+    return (
+      <>
+        <Text style={styles.title} accessibilityRole="header">
+          Choisir le jour
+        </Text>
+        <WeightDatePicker
+          date={date}
+          onSelectDate={(newDate) => {
+            setDate(newDate);
+            setShowPicker(false);
+          }}
+        />
+        <View style={styles.actions}>
+          <TextButton title="Retour" onPress={() => setShowPicker(false)} />
+        </View>
+      </>
+    );
+  }
+
   return (
     <>
       <View style={styles.header}>
@@ -75,27 +96,10 @@ function WeightForm({ editedDate, onClose }: Omit<WeightSheetProps, 'isOpen'>) {
           accessibilityRole="button"
           accessibilityLabel={`Changer la date, ${formatDate(date)}`}
           style={styles.date}
-          onPress={() => setShowPicker(!showPicker)}>
+          onPress={() => setShowPicker(true)}>
           <Text style={styles.dateText}>{capitalize(formatDate(date))}</Text>
         </Pressable>
       </View>
-
-      {showPicker && (
-        <DateTimePicker
-          value={fromDateKey(date)}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
-          accentColor={colors.accent}
-          themeVariant="light"
-          locale="fr-FR"
-          maximumDate={new Date()}
-          onValueChange={(_event, newDate) => {
-            setShowPicker(false);
-            setDate(toDateKey(newDate));
-          }}
-          onDismiss={() => setShowPicker(false)}
-        />
-      )}
 
       <Stepper decreaseLabel="100 grammes de moins" increaseLabel="100 grammes de plus" onChange={step}>
         <View style={styles.value}>
